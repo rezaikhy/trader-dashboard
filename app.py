@@ -41,7 +41,7 @@ class Salah(Exception):
 
 def buku_baru():
     return {"id": 0, "transaksi": [], "pantau": ["^JKSE", KURS, "BBCA.JK", "TLKM.JK"], "alarm": [],
-            "target": {}, "aturan": {"kas": 10, "maks": 25, "band": 5}, "riwayat": {}}
+            "target": {}, "aturan": {"kas": 10, "maks": 25, "band": 5}, "riwayat": {}, "tren": []}
 
 
 def buku_simulasi():
@@ -323,6 +323,28 @@ def titik_grafik(s, rentang, selang):
         raise Salah("data grafik tidak terbaca")
 
 
+def riwayat(s):
+    """Penutupan harian 10 tahun untuk agen tren. utuh = jumlah hari yang bursanya pasti sudah selesai."""
+    titik = sorted(dict(titik_grafik(s, "10y", "1d")).items())
+    kini = dt.datetime.now(dt.timezone.utc).date().isoformat()
+    return {"d": [int(d.replace("-", "")) for d, _ in titik], "c": [float("%.7g" % c) for _, c in titik],
+            "utuh": sum(d < kini for d, _ in titik)}
+
+
+def catat_tren(b, daftar):
+    """Uji ke depan: satu ramalan per aset per 28 hari, hanya untuk tanggal terbaru supaya tidak bisa diisi mundur."""
+    catatan = b.setdefault("tren", [])
+    for x in (daftar if isinstance(daftar, list) else [])[:60]:
+        s, tgl = simbol(x.get("simbol")), tanggal(x.get("tanggal"))
+        if x.get("tren") not in ("naik", "turun", "mendatar"):
+            raise Salah("Tren tidak dikenal.")
+        d = dt.date.fromisoformat(tgl)
+        akhir = max((c["tanggal"] for c in catatan if c["simbol"] == s), default=None)
+        if (dt.date.today() - d).days > 10 or (akhir and (d - dt.date.fromisoformat(akhir)).days < 28):
+            continue
+        catatan.append({"simbol": s, "tanggal": tgl, "tren": x["tren"], "harga": angka(x.get("harga"), "Harga")})
+
+
 def rata(nilai, n):
     return [round(sum(nilai[i - n + 1:i + 1]) / n, 6) if i >= n - 1 else None for i in range(len(nilai))]
 
@@ -571,7 +593,9 @@ def ubah(mode, aksi, d):
             b["target"] = {simbol(s): angka(w, "Bobot " + str(s)) for s, w in (d.get("target") or {}).items()}
             b["aturan"] = aturan
         elif aksi == "ulang" and mode == "simulasi":
-            b = buku_simulasi()
+            b = dict(buku_simulasi(), tren=b.get("tren", []))  # rapor uji ke depan tidak ikut terhapus
+        elif aksi == "tren-catat" and mode == "simulasi":
+            catat_tren(b, d.get("daftar"))
         else:
             raise Salah("Aksi tidak dikenal.")
         tulis(mode, b)
@@ -645,6 +669,10 @@ class Halaman(BaseHTTPRequestHandler):
             with open(os.path.join(SINI, "index.html"), "rb") as f:
                 return self.kirim(200, f.read(), "text/html; charset=utf-8")
 
+        if u.path == "/tren.js" and not self.tamu_asing():
+            with open(os.path.join(SINI, "situs", "tren.js"), "rb") as f:
+                return self.kirim(200, f.read(), "text/javascript; charset=utf-8")
+
         def kerja():
             mode = p.get("mode", "asli")
             if mode not in ("asli", "simulasi"):
@@ -655,6 +683,13 @@ class Halaman(BaseHTTPRequestHandler):
                 return isi_keuangan()
             if u.path == "/api/grafik":
                 return grafik(simbol(p.get("simbol")), p.get("rentang"))
+            if u.path == "/api/riwayat":
+                return riwayat(simbol(p.get("simbol")))
+            if u.path == "/api/tren":
+                with KUNCI:
+                    return baca("simulasi").get("tren", [])
+            if u.path == "/api/rapor":
+                return None  # rapor gabungan 171 aset hanya dihitung untuk situs online
             if u.path == "/api/rutin":
                 try:
                     return rutin(simbol(p.get("simbol"), p.get("pasar")), float(p["setoran"]), int(p["tahun"]))

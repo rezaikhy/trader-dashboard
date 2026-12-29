@@ -7,6 +7,7 @@ import datetime as dt
 import json
 import os
 import shutil
+import subprocess
 import sys
 import time
 import urllib.request
@@ -40,11 +41,12 @@ def ganti(teks, lama, baru):
 
 def halaman():
     h = baca("index.html")
+    h = ganti(h, '<script src="tren.js"></script>\n', "")
     awal, akhir = h.rindex("<script>"), h.rindex("</script>")
     tulis("app.js", h[awal + 8:akhir])
     daftar = "".join('<option value="%s">' % s.replace(".JK", "") for s in simbol())
     h = h[:awal] + '<datalist id="kode">%s</datalist>' % daftar + "".join(
-        '<script src="%s"></script>\n' % f for f in ("mesin.js", "gembok.js", "app.js")) + h[akhir + 9:]
+        '<script src="%s"></script>\n' % f for f in ("tren.js", "mesin.js", "gembok.js", "app.js")) + h[akhir + 9:]
     h = ganti(h, '<meta charset="utf-8">', '<meta charset="utf-8">\n<meta http-equiv="Content-Security-Policy" content="%s">\n'
               '<meta name="robots" content="noindex">\n<meta name="referrer" content="no-referrer">' % CSP)
     h = ganti(h, "</style>", "body.terkunci>header,body.terkunci>main,body.terkunci>footer{display:none}\n"
@@ -58,7 +60,7 @@ def halaman():
               "data browser juga menghapus catatan Anda. Harga online diperbarui berkala, bukan langsung. ")
     h = h.replace('autocomplete="off"', 'autocomplete="off" list="kode"')
     tulis("index.html", h)
-    for f in ("mesin.js", "gembok.js"):
+    for f in ("tren.js", "mesin.js", "gembok.js"):
         shutil.copyfile(os.path.join(SINI, "situs", f), os.path.join(HASIL, f))
 
 
@@ -84,10 +86,11 @@ def satu(s):
         try:
             isi = app.ambil(app.url_harga(s, "10y", "1d"), 600)
             titik = sorted(dict(app.titik_grafik(s, "10y", "1d")).items())
-            q = app.urai_harga(isi)
+            q, kini = app.urai_harga(isi), dt.datetime.now(dt.timezone.utc).date().isoformat()
             if json.loads(isi)["chart"]["result"][0]["meta"].get("regularMarketChangePercent") is None:
                 q["persen"] = (titik[-1][1] / titik[-2][1] - 1) * 100
-            return s, q, {"d": [int(d.replace("-", "")) for d, _ in titik], "c": [float("%.7g" % c) for _, c in titik]}
+            return s, q, {"d": [int(d.replace("-", "")) for d, _ in titik], "c": [float("%.7g" % c) for _, c in titik],
+                          "utuh": sum(d < kini for d, _ in titik)}
         except (app.Salah, KeyError, IndexError, ValueError) as e:
             sebab = e
             app._cache.clear() if coba == 0 else None
@@ -120,6 +123,7 @@ def data():
         for b in app.berita(list(harga))["berita"]:
             berita.setdefault(b["simbol"], []).append(b)
     tulis("berita.json", berita)
+    subprocess.run(["node", os.path.join(SINI, "rapor_semua.js"), HASIL], check=True)
     print("harga %d, gagal %d, berita %d aset" % (len(harga), len(gagal), len(berita)))
 
 

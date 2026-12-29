@@ -93,6 +93,12 @@ tolak(app.ubah, "asli", "ulang", {})
 app.ubah("simulasi", "ulang", {})
 assert app.isi_dashboard("simulasi")["total"] == 100_000_000 and len(app.baca("asli")["transaksi"]) == 6
 
+# uji ke depan: tidak bisa diisi mundur, tidak dobel, dan tidak hilang saat simulasi diulang
+mundur = (dt.date.today() - dt.timedelta(days=30)).isoformat()
+app.ubah("simulasi", "tren-catat", {"daftar": [{"simbol": "AAPL", "tanggal": t, "tren": "naik", "harga": 5} for t in (mundur, HARI, HARI)]})
+app.ubah("simulasi", "ulang", {})
+assert [c["tanggal"] for c in app.baca("simulasi")["tren"]] == [HARI]
+
 # keuangan: pindah ke investasi hanya sekali tercatat
 app.ubah_keuangan("catat", {"jenis": "awal", "jumlah": 15_000_000, "tanggal": HARI})
 app.ubah_keuangan("catat", {"jenis": "masuk", "jumlah": 5_000_000, "kategori": "Gaji", "tanggal": HARI})

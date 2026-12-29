@@ -117,6 +117,15 @@ footer{max-width:1160px;margin:auto;padding:0 16px 30px;color:var(--redup);font-
     <div class="kartu"><h2>Selisih terhadap target</h2><div class="gulir" id="usulan"></div></div>
   </section>
 
+  <section id="tren" hidden>
+    <div class="kartu"><h2>Tren aset saya</h2><p class="redup">Aset yang Anda miliki dan pantau, dihitung dari harga penutupan. Pilih aset untuk melihat rapornya.</p><div class="gulir" id="t-daftar"><p class="redup">Menghitung…</p></div></div>
+    <div class="kartu" id="t-rinci" hidden></div>
+    <div class="kartu"><h2>Uji ke depan</h2><p class="redup">Setiap halaman ini dibuka, tren terbaru dicatat (satu kali per aset tiap 28 hari) dan dinilai 20 hari bursa kemudian. Catatan tidak bisa diisi mundur.</p><div id="t-depan"></div></div>
+    <div class="kartu" id="t-gabung" hidden></div>
+    <div class="kartu"><h2>Cara kerja</h2><p><b>Naik</b>: harga di atas rata-rata 50 hari, rata-rata 50 hari di atas rata-rata 200 hari, dan harga lebih tinggi dari 3 bulan lalu. <b>Turun</b> kebalikannya. Selain itu <b>mendatar</b>. Aturannya sama untuk semua aset dan tidak disetel mengikuti hasil.</p>
+      <p class="redup"><small>"Kebiasaan" adalah seberapa sering harga aset itu bergerak ke arah tersebut tanpa melihat sinyal. Sinyal baru berguna kalau ketepatannya jelas di atas kebiasaan. Karena banyak aset diuji sekaligus, beberapa bisa tampak bagus hanya karena kebetulan. Volume, berita, dan laporan keuangan tidak ikut dihitung. Tren masa lalu tidak menjamin hasil mendatang, dan ini bukan saran beli atau jual.</small></p></div>
+  </section>
+
   <section id="rutin" hidden>
     <div class="kartu"><h2>Simulasi investasi rutin</h2><p class="redup">Seandainya Anda membeli aset ini setiap bulan dengan jumlah tetap, memakai harga historis sungguhan.</p>
       <form id="f-rutin"><label>Pasar<select name="pasar"></select></label><label>Kode<input name="simbol" required value="BBCA" autocomplete="off"></label><label>Setoran per bulan (Rp)<input name="setoran" required value="500.000" inputmode="decimal"></label><label>Selama<select name="tahun"><option value="1">1 tahun</option><option value="3">3 tahun</option><option value="5" selected>5 tahun</option><option value="10">10 tahun</option></select></label><button class="utama">Hitung</button></form>
@@ -141,6 +150,7 @@ footer{max-width:1160px;margin:auto;padding:0 16px 30px;color:var(--redup);font-
 <footer>Harga dari Yahoo Finance bisa tertunda, periksa harga di aplikasi broker sebelum bertransaksi. Aplikasi ini mencatat dan menghitung, tidak mengirim order dan bukan nasihat investasi.</footer>
 <div id="roti" role="alert" hidden></div>
 
+<script src="tren.js"></script>
 <script>
 "use strict";
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -193,12 +203,12 @@ function garis(wadah,label,seri,fmt){
 
 /* ---------- keadaan ---------- */
 let D=null,K=null,mode=localStorage.trader_mode==="simulasi"?"simulasi":"asli",hal="portofolio",pilihan="^JKSE",rentang="6b",urut=0,targetKotor=false,sudahBunyi=new Set();
-const HALAMAN={portofolio:"Portofolio",pasar:"Pasar & Alarm",transaksi:"Transaksi",target:"Target & Risiko",rutin:"Simulasi Rutin",keuangan:"Keuangan",berita:"Berita"};
+const HALAMAN={portofolio:"Portofolio",pasar:"Pasar & Alarm",transaksi:"Transaksi",target:"Target & Risiko",tren:"Agen Tren",rutin:"Simulasi Rutin",keuangan:"Keuangan",berita:"Berita"};
 const KAT={keluar:["Makan","Transportasi","Rumah","Tagihan & pulsa","Belanja","Kesehatan","Pendidikan","Keluarga","Hiburan","Cicilan & utang","Sedekah","Lainnya"],masuk:["Gaji","Bonus","Usaha","Hadiah","Bunga & dividen","Lainnya"]};
 isi("#nav",Object.entries(HALAMAN).map(([k,v])=>el("button",{"data-h":k,klik:()=>buka(k)},v)));
 $$("select[name=pasar]").forEach(s=>s.append(el("option",{value:"idx"},"Indonesia (IDX)"),el("option",{value:"as"},"Amerika / lainnya"),el("option",{value:"kripto"},"Kripto")));
 function buka(h){hal=h;$$("main>section").forEach(s=>s.hidden=s.id!==h);$$("#nav button").forEach(b=>b.dataset.h===h?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current"));
-  gambar();if(h==="pasar")muatGrafik();if(h==="berita")muatBerita();if(h==="keuangan")muatKeuangan()}
+  gambar();if(h==="pasar")muatGrafik();if(h==="berita")muatBerita();if(h==="keuangan")muatKeuangan();if(h==="tren")muatTren()}
 async function muat(){const no=++urut;try{const d=await api("/api/dashboard?mode="+mode);if(no!==urut)return;D=d;jam();gambar();bunyikan();if(hal==="keuangan")await muatKeuangan()}
   catch(e){if(no===urut){$("#jam").textContent="Gagal memuat";roti(e.message)}}}
 
@@ -294,13 +304,52 @@ function gambarKeuangan(){const bl=$("#bulan").value||hariIni().slice(0,7),c=K.c
 /* ---------- berita ---------- */
 async function muatBerita(){const m=mode;try{const r=await api("/api/berita?mode="+m);if(m!==mode)return;isi("#i-berita",r.gagal.length?el("p",{kelas:"redup"},"Gagal memuat berita untuk "+r.gagal.map(kode).join(", ")+"."):null,r.berita.length?r.berita.map(b=>el("div",{},el("a",{href:b.link,target:"_blank",rel:"noopener noreferrer"},b.judul),el("br"),el("small",{},(b.simbol==="^JKSE"?"IHSG":kode(b.simbol))+" · "+new Date(b.waktu*1000).toLocaleString("id-ID",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})))):el("p",{kelas:"redup"},"Belum ada berita."))}catch(e){isi("#i-berita",el("p",{kelas:"redup"},e.message))}}
 
+/* ---------- agen tren ---------- */
+const LAMBANG={naik:"▲ Naik",turun:"▼ Turun",mendatar:"■ Mendatar"},wTren=t=>t==="naik"?"naik":t==="turun"?"turun":"";
+const tgl=n=>{const s=String(n);return new Date(+s.slice(0,4),s.slice(4,6)-1,+s.slice(6)).toLocaleDateString("id-ID",{day:"numeric",month:"short",year:"numeric"})};
+const iso=n=>String(n).replace(/(....)(..)(..)/,"$1-$2-$3"),pct=(x,d=1)=>nf(100*x,d)+"%",plusPct=x=>(x>0?"+":x<0?"−":"")+nf(Math.abs(100*x),1)+"%";
+const simpanTren=new Map();let pilihTren=null,urutTren=0;
+async function ambilTren(s){const t=simpanTren.get(s);if(t&&Date.now()-t.jam<6e5)return t;const r=await api("/api/riwayat?"+new URLSearchParams({simbol:s})),x={jam:Date.now(),r,a:TREN.analisa(r,s)};simpanTren.set(s,x);return x}
+const PUTUSAN={lebih:"Lebih baik dari kebiasaan di masa lalu",sama:"Tidak terbukti lebih baik dari kebiasaan",buruk:"Lebih buruk dari kebiasaan",kurang:"Data terlalu sedikit untuk dinilai"};
+async function muatTren(){const no=++urutTren;if(!D||D.mode!==mode)await muat();if(!D||no!==urutTren)return;
+  const aset=[...new Map([...D.posisi,...D.pantau.filter(x=>x.jenis!=="CURRENCY")].map(x=>[x.simbol,x])).values()].slice(0,40),gagal=[],hasil=[];
+  let ke=0;await Promise.all([...Array(4)].map(async()=>{while(ke<aset.length){const x=aset[ke++];try{const t=await ambilTren(x.simbol);hasil.push({...x,...t})}catch{gagal.push(x.simbol)}}}));if(no!==urutTren)return;
+  hasil.sort((a,b)=>aset.findIndex(x=>x.simbol===a.simbol)-aset.findIndex(x=>x.simbol===b.simbol));const siap=hasil.filter(x=>x.a),kurang=hasil.filter(x=>!x.a).map(x=>kode(x.simbol));
+  isi("#t-daftar",tabel(["Aset","Tren","Sejak","3 bulan","Jarak ke rata-rata 50 hari","Rapor sinyal ini, 20 hari"],siap.map(({simbol,nama,a})=>{const r=a.rapor[1][a.tren];return[td("",el("button",{kelas:"tautan",klik:()=>{pilihTren=simbol;rinciTren(simbol);$("#t-rinci").scrollIntoView({behavior:"smooth"})}},kode(simbol)),el("small",{kelas:"nama"},nama)),td(wTren(a.tren),LAMBANG[a.tren]),tgl(a.sejak),td(wTren(a.bln3>0?"naik":"turun"),plusPct(a.bln3)),plusPct(a.harga/a.ma50-1),!r?"–":r.n?td("",`tepat ${pct(r.tepat,0)} dari ${r.n}`,el("small",{},`kebiasaan ${pct(r.biasa,0)}`)):"belum ada contoh"]}),"Belum ada aset. Tambahkan di Daftar pantau."),
+    gagal.length||kurang.length?el("p",{kelas:"redup"},(gagal.length?"Riwayat gagal diambil: "+gagal.map(kode).join(", ")+". ":"")+(kurang.length?"Riwayat terlalu pendek: "+kurang.join(", ")+".":"")):null);
+  if(siap.length)rinciTren(siap.some(x=>x.simbol===pilihTren)?pilihTren:siap[0].simbol);else $("#t-rinci").hidden=true;
+  try{if(siap.length)await api("/api/simulasi/tren-catat",{daftar:siap.map(({simbol,a})=>({simbol,tanggal:iso(a.tanggal),tren:a.tren,harga:a.harga}))});await ujiDepan()}catch(e){isi("#t-depan",el("p",{kelas:"redup"},"Catatan uji ke depan gagal: "+e.message))}
+  try{gabungan(await api("/api/rapor"))}catch{$("#t-gabung").hidden=true}}
+
+function rinciTren(s){const {a}=simpanTren.get(s),k=$("#t-rinci"),p=D.posisi.find(x=>x.simbol===s),q=p??D.pantau.find(x=>x.simbol===s),h=v=>harga(v,q?.jenis==="INDEX"?"":q?.mata_uang),t=a.strategi,m=[],r=a.rapor[1][a.tren];pilihTren=s;k.hidden=false;
+  m.push(a.tren==="mendatar"?`Sinyalnya campuran: harga ${a.harga>a.ma50?"di atas":"di bawah"} rata-rata 50 hari dan ${a.harga>a.ma200?"di atas":"di bawah"} rata-rata 200 hari. Belum ada tren yang jelas.`:`Ketiga syarat tren ${a.tren} terpenuhi sejak ${tgl(a.sejak)}. Status ini berubah kalau harga ${a.tren==="naik"?"turun ke bawah":"naik ke atas"} rata-rata 50 hari, sekarang di ${h(a.ma50)}.`);
+  if(r)m.push(r.putusan==="lebih"?`Di masa lalu, sinyal ini tepat ${pct(r.tepat,0)}, di atas kebiasaan ${pct(r.biasa,0)}. Tetap bisa salah ${pct(1-r.tepat,0)} dari waktu.`:r.putusan==="kurang"?"Contoh sinyal ini di masa lalu terlalu sedikit untuk dipercaya.":`Jangan jadikan sinyal ini dasar keputusan sendirian: di masa lalu ${r.putusan==="buruk"?"hasilnya lebih buruk dari":"tidak terbukti lebih baik dari"} kebiasaan aset ini.`);
+  if(a.vol>.4)m.push(`Harga bergejolak: ayunan sekitar ${pct(a.vol,0)} per tahun. Ukuran posisi yang lebih kecil memperkecil dampaknya; hitung di halaman Target & Risiko.`);
+  if(a.dariPuncak<-.2)m.push(`Harga ${pct(-a.dariPuncak,0)} di bawah puncak satu tahun terakhir. Cari tahu penyebabnya di berita dan laporan keuangan.`);
+  if(p&&p.porsi>D.aturan.maks)m.push(`Porsinya ${nf(p.porsi,1)}% dari portofolio, melewati batas Anda ${nf(D.aturan.maks,2)}%.`);
+  if(p&&a.tren==="turun")m.push("Anda memiliki aset ini saat trennya turun. Periksa apakah alasan Anda membelinya masih berlaku.");
+  k.replaceChildren(el("h2",{},`${kode(s)}: `,el("span",{kelas:wTren(a.tren)},LAMBANG[a.tren])),el("p",{kelas:"redup"},`Berdasarkan penutupan ${tgl(a.tanggal)}`),
+    el("div",{kelas:"angka"},stat("Harga penutupan",h(a.harga)),stat("1 / 3 / 6 bulan",[a.bln1,a.bln3,a.bln6].map(plusPct).join(" / ")),stat("Rata-rata 50 / 200 hari",h(a.ma50)+" / "+h(a.ma200)),stat("Terendah–tertinggi 60 hari",h(a.bawah)+" – "+h(a.atas)),stat("Gejolak per tahun",pct(a.vol,0)),stat("Dari puncak 1 tahun",plusPct(a.dariPuncak))),
+    el("h2",{style:"margin-top:18px"},"Masukan"),el("ul",{style:"margin:0;padding-left:20px"},m.map(x=>el("li",{style:"margin:6px 0"},x))),
+    el("h2",{style:"margin-top:18px"},"Rapor akurasi sejak "+tgl(a.mulai)),el("div",{kelas:"gulir"},tabel(["Sinyal","Dinilai setelah","Tepat","Rentang wajar 95%","Kebiasaan","Rata-rata hasil","Putusan"],a.rapor.flatMap(x=>[x.naik,x.turun].map(y=>[LAMBANG[y.tren],x.hari+" hari bursa",y.n?`${pct(y.tepat,0)} (${y.benar} dari ${y.n})`:"–",y.n?`${pct(y.lo,0)}–${pct(y.hi,0)}`:"–",pct(y.biasa,0),y.n?plusPct(y.rata):"–",td("kiri",PUTUSAN[y.putusan])])),"")),
+    el("h2",{style:"margin-top:18px"},"Seandainya selalu mengikuti tren ini"),el("p",{},`Memegang aset hanya saat trennya naik: hasil ${plusPct(t.ikut)}, penurunan terdalam ${pct(t.turunIkut,0)}, ${t.transaksi} transaksi. Beli lalu simpan: hasil ${plusPct(t.simpan)}, penurunan terdalam ${pct(t.turunSimpan,0)}.`),el("div",{id:"g-tren"}),el("p",{kelas:"redup"},el("small",{},"Dimulai dari 100. Biaya beli 0,15% dan jual 0,25% sudah dihitung; dividen, pajak, dan perubahan kurs belum.")));
+  garis("#g-tren",t.jalur.map(x=>iso(x[0])),[{nama:"Ikut tren",nilai:t.jalur.map(x=>100*x[1]),warna:"var(--s1)"},{nama:"Beli dan simpan",nilai:t.jalur.map(x=>100*x[2]),warna:"var(--s2)"}],v=>nf(v,1))}
+
+async function ujiDepan(){const c=await api("/api/tren"),per=[];for(const x of c){try{per.push(TREN.nilaiCatatan(x,(await ambilTren(x.simbol)).r))}catch{per.push({...x,hasil:null,sisa:null})}}
+  const selesai=per.filter(x=>x.benar!=null),b=selesai.filter(x=>x.benar).length,[lo,hi]=TREN.wilson(b,selesai.length);
+  isi("#t-depan",el("p",{},selesai.length?`${b} dari ${selesai.length} sinyal naik/turun tepat (${pct(b/selesai.length,0)}, rentang wajar ${pct(lo,0)}–${pct(hi,0)}).`+(selesai.length<30?" Tunggu minimal 30 sinyal sebelum menarik kesimpulan.":""):"Belum ada sinyal yang waktunya selesai. Hasil pertama muncul sekitar sebulan setelah dicatat."),
+    el("div",{kelas:"gulir"},tabel(["Tanggal","Aset","Tren","Harga","Hasil 20 hari"],per.reverse().map(x=>[x.tanggal,kode(x.simbol),td(wTren(x.tren),LAMBANG[x.tren]),nf(x.harga,x.harga<10?4:2),x.hasil==null?(x.sisa?`menunggu ${x.sisa} hari bursa`:"data tidak tersedia"):`${plusPct(x.hasil)}${x.benar==null?"":x.benar?" · tepat":" · meleset"}`]),"Belum ada catatan.")))}
+
+function gabungan(r){const k=$("#t-gabung");k.hidden=!r;if(!r)return;k.replaceChildren(el("h2",{},"Rapor gabungan semua aset di daftar"),el("div",{kelas:"gulir"},tabel(["Kelompok","Sinyal","Tepat setelah 20 hari","Kebiasaan","Selisih"],r.flatMap(g=>["naik","turun"].map(t=>{const x=g.rapor[1][t],s=100*(x.tepat-x.biasa);return[g.nama,LAMBANG[t],`${pct(x.tepat)} dari ${nf(x.n)}`,pct(x.biasa),(s>0?"+":"")+nf(s,1)+" poin"]})),"")),
+  el("ul",{style:"padding-left:20px"},r.map(g=>el("li",{},`${g.nama}: mengikuti tren mengalahkan beli-simpan di ${g.menang} dari ${g.aset} aset, dan penurunan terdalamnya lebih kecil di ${g.redam} dari ${g.aset}.`))),el("p",{kelas:"redup"},el("small",{},"Harga banyak aset bergerak bersamaan, jadi selisih beberapa poin belum tentu berarti. Daftarnya berisi aset yang populer sekarang, sehingga hasil masa lalunya cenderung terlihat lebih baik dari kenyataan.")))}
+
 /* ---------- lain-lain ---------- */
 $("#f-pantau").onsubmit=async e=>{e.preventDefault();const f=e.target;if(await simpan(`/api/${mode}/pantau`,{pasar:f.pasar.value,simbol:f.simbol.value},"Ditambahkan ke pantauan"))f.simbol.value=""};
 $("#f-alarm").onsubmit=async e=>{e.preventDefault();const f=e.target;if(await simpan(`/api/${mode}/alarm`,{simbol:f.simbol.value,arah:f.arah.value,harga:angka(f.harga.value)},"Alarm terpasang"))f.harga.value=""};
 $("#izin").onclick=async()=>roti(await window.Notification?.requestPermission()==="granted"?"Notifikasi aktif":"Notifikasi tidak diizinkan browser");
-$$("#mode button").forEach(b=>b.onclick=()=>{mode=localStorage.trader_mode=b.dataset.m;targetKotor=false;muat().then(()=>{if(hal==="berita")muatBerita()})});
+$$("#mode button").forEach(b=>b.onclick=()=>{mode=localStorage.trader_mode=b.dataset.m;targetKotor=false;muat().then(()=>{if(hal==="berita")muatBerita();if(hal==="tren")muatTren()})});
 $$("#rentang button").forEach(b=>b.onclick=()=>{rentang=b.dataset.r;muatGrafik()});
-let tUkuran;addEventListener("resize",()=>{clearTimeout(tUkuran);tUkuran=setTimeout(()=>{if(hal==="pasar")muatGrafik();else if(hal==="portofolio")gambar()},200)});
+let tUkuran;addEventListener("resize",()=>{clearTimeout(tUkuran);tUkuran=setTimeout(()=>{if(hal==="pasar")muatGrafik();else if(hal==="tren"&&pilihTren&&simpanTren.get(pilihTren)?.a)rinciTren(pilihTren);else if(hal==="portofolio")gambar()},200)});
 FK.tanggal.value=hariIni();$("#bulan").value=hariIni().slice(0,7);$("#f-anggaran [name=kategori]").append(...KAT.keluar.map(k=>el("option",{},k)));aturKategori();
 function mulai(){buka("portofolio");muat();setInterval(muat,60000)}
 if(window.MESIN)MESIN.siap(mulai);else mulai();

@@ -29,7 +29,7 @@ hari = [(dt.date.today() - dt.timedelta(days=i)).isoformat() for i in range(40)]
 def langkah():
     s, m = acak.choice(["BBCA.JK", "TLKM.JK", "GOTO.JK", "AAPL", "BTC-USD", "^JKSE", "SALAH.JK"]), acak.choice(["asli", "asli", "simulasi"])
     j = acak.choice(["setor", "setor", "beli", "beli", "beli", "jual", "jual", "tarik", "dividen", "hapus", "target", "alarm",
-                     "pantau", "keu", "keu", "keu-hapus", "anggaran"] + (["ulang"] if acak.random() < .1 else []))
+                     "pantau", "tren", "tren", "keu", "keu", "keu-hapus", "anggaran"] + (["ulang"] if acak.random() < .1 else []))
     t, rp = acak.choice(hari), acak.choice([1, 250_000, 7_500_000, 90_000_000, 0, -5])
     if j in ("beli", "jual"):
         n = acak.choice([100, 300, 1500, 1, 0.5]) if s.endswith(".JK") else acak.choice([0.01, 0.5, 3])
@@ -46,6 +46,9 @@ def langkah():
         return m, "alarm", {"simbol": "AAPL", "arah": acak.choice(["atas", "bawah", "x"]), "harga": acak.choice([100, 500])}
     if j == "pantau":
         return m, "pantau", {"simbol": s}
+    if j == "tren":
+        return "simulasi", "tren-catat", {"daftar": [{"simbol": acak.choice(["AAPL", "BBCA.JK", "TLKM.JK"]), "tanggal": t, "harga": 5,
+                                                        "tren": acak.choice(["naik", "turun", "mendatar", "mendatar", "x"])} for _ in range(2)]}
     if j == "ulang":
         return m, "ulang", {}
     if j == "keu-hapus":
@@ -59,7 +62,7 @@ JS = r"""
 const {buatMesin,isiBaru}=require(process.argv[1]);const {q,langkah}=JSON.parse(require('fs').readFileSync(0,'utf8'));
 let isi=isiBaru();const m=buatMesin({baca:()=>isi,tulis:async x=>{isi=x},harga:async()=>q});
 (async()=>{const out=[];for(const [b,a,d] of langkah){let g=null;try{await m(`/api/${b}/${a}`,d)}catch(e){if(e.constructor.name!=='Salah')throw e;g=e.message}
-out.push([g,await m('/api/dashboard?mode=asli'),await m('/api/dashboard?mode=simulasi'),await m('/api/keuangan')])}console.log(JSON.stringify(out))})();
+out.push([g,await m('/api/dashboard?mode=asli'),await m('/api/dashboard?mode=simulasi'),await m('/api/keuangan'),await m('/api/tren')])}console.log(JSON.stringify(out))})();
 """
 
 
@@ -89,7 +92,7 @@ for bagian, aksi, d in semua:
         app.ubah_keuangan(aksi, d) if bagian == "keuangan" else app.ubah(bagian, aksi, d)
     except app.Salah as e:
         galat, tolak = str(e), tolak + 1
-    harap.append((galat, app.isi_dashboard("asli"), app.isi_dashboard("simulasi"), app.isi_keuangan()))
+    harap.append((galat, app.isi_dashboard("asli"), app.isi_dashboard("simulasi"), app.isi_keuangan(), app.baca("simulasi").get("tren", [])))
     usul += bool((harap[-1][1]["usulan"] or {}).get("order"))
 r = subprocess.run(["node", "-e", JS, os.path.join(app.SINI, "situs", "mesin.js")], input=json.dumps({"q": Q, "langkah": semua}),
                    capture_output=True, text=True, encoding="utf-8")
@@ -97,5 +100,6 @@ assert r.returncode == 0, r.stderr
 for i, (h, j) in enumerate(zip(harap, json.loads(r.stdout))):
     assert bool(h[0]) == bool(j[0]), (i, semua[i], h[0], j[0])
     sama(h[1:], j[1:], "langkah%d %s" % (i, semua[i][:2]))
+assert len(harap[-1][4]) >= 2, harap[-1][4]
 assert 30 < tolak < 270 and usul > 30, (tolak, usul)
 print("300 langkah sama di app.py dan mesin.js (%d ditolak keduanya, %d dengan usulan)." % (tolak, usul))
