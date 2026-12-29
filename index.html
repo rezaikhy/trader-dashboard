@@ -3,13 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#16191d">
 <title>Dashboard Trader & Keuangan</title>
 <link rel="icon" href="data:,">
 <style>
-:root{color-scheme:light;--latar:#f5f6f7;--kartu:#fff;--garis:#dfe2e5;--teks:#191919;--redup:#5f6368;
---s1:#257de0;--s2:#f47230;--s3:#00b894;--naik:#006c10;--turun:#c02a2b;--awas:#8a5a00;--awas-latar:#fff4d9;--sim:#6a4ce2}
-@media (prefers-color-scheme:dark){:root{color-scheme:dark;--latar:#101112;--kartu:#191919;--garis:#33363a;--teks:#efefef;--redup:#a3a7ab;
---s1:#338ced;--s2:#e76624;--s3:#00a888;--naik:#3cc451;--turun:#f07b7c;--awas:#fbb315;--awas-latar:#2e2611;--sim:#9887ef}}
+:root{color-scheme:dark;--latar:#0d0f12;--kartu:#16191d;--garis:#2a2f35;--teks:#eef0f2;--redup:#9da4ac;
+--s1:#338ced;--s2:#e76624;--s3:#00a888;--naik:#3cc451;--turun:#f07b7c;--awas:#fbb315;--awas-latar:#2a2312;--sim:#9887ef}
 *{box-sizing:border-box}
 body{margin:0;background:var(--latar);color:var(--teks);font:15px/1.45 "Segoe UI",system-ui,sans-serif}
 header{background:var(--kartu);border-bottom:1px solid var(--garis);position:sticky;top:0;z-index:5}
@@ -41,10 +40,11 @@ th:first-child,td:first-child,.kiri{text-align:left}tr:last-child td{border-bott
 td .nama{max-width:210px;overflow:hidden;text-overflow:ellipsis}
 .tautan{border:0;background:none;padding:0;min-height:0;font-weight:600;color:var(--s1);text-align:left}
 .pesan{background:var(--awas-latar);color:var(--awas);border-radius:8px;padding:10px 14px}.pesan p{margin:3px 0}
-#simulasi-pita{background:var(--sim);color:#fff;text-align:center;padding:5px 10px;font-size:14px}
-@media (prefers-color-scheme:dark){#simulasi-pita{color:#111}}
+#simulasi-pita{background:var(--sim);color:#111;text-align:center;padding:5px 10px;font-size:14px}
 #roti{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--teks);color:var(--kartu);padding:11px 18px;border-radius:9px;max-width:92vw;z-index:9}
 .gambar{position:relative;touch-action:pan-y}.gambar svg{display:block;width:100%}.gambar text{fill:var(--redup);font-size:12px}
+.gambar .baru{animation:muncul .7s ease-out}@keyframes muncul{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+@media (prefers-reduced-motion:reduce){.gambar .baru{animation:none}}
 .tip{position:absolute;top:4px;pointer-events:none;background:var(--kartu);border:1px solid var(--garis);border-radius:7px;padding:7px 10px;font-size:13px;white-space:nowrap}
 .kunci{display:inline-block;width:14px;height:0;border-top:3px solid;margin-right:6px;vertical-align:middle}.legenda{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;margin-bottom:6px}
 .batang{height:9px;border-radius:0 4px 4px 0;background:var(--garis);position:relative;min-width:110px}.batang i{position:absolute;inset:0 auto 0 0;background:var(--s1);border-radius:0 4px 4px 0}
@@ -178,6 +178,11 @@ const tabel=(kepala,baris,kosong)=>baris.length?el("table",{},el("thead",{},el("
 const td=(k,...x)=>el("td",{kelas:k},...x);
 const stat=(nama,nilai,k="",ket)=>el("div",{},el("small",{},nama),el("b",{kelas:k},nilai),ket?el("small",{},ket):null);
 
+/* Kurva kubik monoton (Fritsch-Carlson): halus, melewati semua titik, tanpa puncak atau lembah buatan */
+function kurva(t){const n=t.length;if(n<2)return"";const k=[],m=[],f=v=>v.toFixed(1);for(let i=0;i<n-1;i++)k.push((t[i+1][1]-t[i][1])/(t[i+1][0]-t[i][0]));
+  m[0]=k[0];m[n-1]=k[n-2];for(let i=1;i<n-1;i++)m[i]=k[i-1]*k[i]<=0?0:2*k[i-1]*k[i]/(k[i-1]+k[i]);
+  let d=`M${f(t[0][0])} ${f(t[0][1])}`;for(let i=0;i<n-1;i++){const h=(t[i+1][0]-t[i][0])/3;d+=`C${f(t[i][0]+h)} ${f(t[i][1]+m[i]*h)} ${f(t[i+1][0]-h)} ${f(t[i+1][1]-m[i+1]*h)} ${f(t[i+1][0])} ${f(t[i+1][1])}`}return d}
+
 /* ---------- grafik garis dengan garis bantu, papan tik, dan tabel ---------- */
 function garis(wadah,label,seri,fmt){
   const w=$(wadah);if(label.length<2){w.replaceChildren(el("p",{kelas:"redup"},"Grafik muncul setelah ada data minimal 2 hari."));return}
@@ -189,12 +194,17 @@ function garis(wadah,label,seri,fmt){
   const kn=66,X=i=>kr+i*(L-kr-kn)/(label.length-1),Y=v=>ata+(hi-v)*(T-ata-bw)/(hi-lo),g=svg("svg",{viewBox:`0 0 ${L} ${T}`,height:T,role:"img",tabindex:0,"aria-label":`Grafik ${seri[0].nama}, ${label[0]} sampai ${label.at(-1)}. Gunakan panah kiri dan kanan.`});
   for(let v=lo;v<=hi+lang/2;v+=lang){g.append(svg("line",{x1:kr,x2:L-kn,y1:Y(v),y2:Y(v),stroke:"var(--garis)"}),svg("text",{x:L-kn+6,y:Y(v)+4},pendek(v)))}
   const n=Math.min(5,Math.floor(L/110),label.length);for(let k=0;k<n;k++){const i=Math.round(k*(label.length-1)/(n-1||1));g.append(svg("text",{x:X(i),y:T-6,"text-anchor":k===0?"start":k===n-1?"end":"middle"},label[i]))}
-  [...seri].reverse().forEach(s=>{let d="",naik=false;s.nilai.forEach((v,i)=>{if(v==null){naik=false;return}d+=(naik?"L":"M")+X(i).toFixed(1)+" "+Y(v).toFixed(1);naik=true});g.append(svg("path",{d,fill:"none",stroke:s.warna,"stroke-width":2,"stroke-linejoin":"round"}))});
-  const tegak=svg("line",{y1:ata,y2:T-bw,stroke:"var(--redup)",visibility:"hidden"}),tip=el("div",{kelas:"tip",hidden:true});g.append(tegak);
-  let kini=label.length-1;const tunjuk=i=>{kini=Math.max(0,Math.min(label.length-1,i));const x=X(kini);tegak.setAttribute("x1",x);tegak.setAttribute("x2",x);tegak.setAttribute("visibility","visible");
+  const id="isi"+wadah.slice(1),lapis=svg("g",{}),grad=svg("linearGradient",{id,x1:0,x2:0,y1:0,y2:1}),tanda=[label[0],label.length,...seri.map(s=>s.nama)].join();
+  grad.append(svg("stop",{offset:0,"stop-color":seri[0].warna,"stop-opacity":.28}),svg("stop",{offset:1,"stop-color":seri[0].warna,"stop-opacity":0}));g.append(grad,lapis);
+  if(w.dataset.tanda!==tanda)lapis.setAttribute("class","baru");w.dataset.tanda=tanda; // animasi hanya saat datanya berganti, bukan tiap menit
+  [...seri].reverse().forEach(s=>{const t=s.nilai.map((v,i)=>v==null?null:[X(i),Y(v)]).filter(Boolean),d=kurva(t);if(!d)return;
+    if(s===seri[0])lapis.append(svg("path",{d:d+`L${t.at(-1)[0]} ${T-bw}L${t[0][0]} ${T-bw}Z`,fill:`url(#${id})`}));
+    lapis.append(svg("path",{d,fill:"none",stroke:s.warna,"stroke-width":s===seri[0]?2.25:1.75,"stroke-linejoin":"round","stroke-linecap":"round"}))});
+  const tegak=svg("line",{y1:ata,y2:T-bw,stroke:"var(--redup)",visibility:"hidden"}),tip=el("div",{kelas:"tip",hidden:true}),bulat=seri.map(s=>svg("circle",{r:4.5,fill:s.warna,stroke:"var(--kartu)","stroke-width":2,visibility:"hidden"}));g.append(tegak,...bulat);
+  let kini=label.length-1;const tunjuk=i=>{kini=Math.max(0,Math.min(label.length-1,i));const x=X(kini);tegak.setAttribute("x1",x);tegak.setAttribute("x2",x);tegak.setAttribute("visibility","visible");seri.forEach((s,i)=>{const v=s.nilai[kini];bulat[i].setAttribute("visibility",v==null?"hidden":"visible");if(v!=null){bulat[i].setAttribute("cx",x);bulat[i].setAttribute("cy",Y(v))}});
     tip.hidden=false;tip.replaceChildren(el("small",{},label[kini]),...seri.filter(s=>s.nilai[kini]!=null).map(s=>el("div",{},el("span",{kelas:"kunci",style:"border-color:"+s.warna}),el("b",{},fmt(s.nilai[kini]))," ",el("small",{},s.nama))));
     const sk=w.clientWidth/L;tip.style.left=Math.max(0,x*sk>w.clientWidth/2?x*sk-tip.offsetWidth-10:x*sk+10)+"px"};
-  const tutup=()=>{tip.hidden=true;tegak.setAttribute("visibility","hidden")};
+  const tutup=()=>{tip.hidden=true;bulat.forEach(b=>b.setAttribute("visibility","hidden"));tegak.setAttribute("visibility","hidden")};
   g.onpointermove=e=>{const r=g.getBoundingClientRect();tunjuk(Math.round(((e.clientX-r.left)*L/r.width-kr)/(L-kr-kn)*(label.length-1)))};g.onpointerleave=tutup;g.onfocus=()=>tunjuk(kini);g.onblur=tutup;
   g.onkeydown=e=>{const a={ArrowLeft:-1,ArrowRight:1}[e.key];if(a){e.preventDefault();tunjuk(kini+a)}};
   w.replaceChildren(seri.length>1?el("div",{kelas:"legenda"},seri.map(s=>el("span",{},el("span",{kelas:"kunci",style:"border-color:"+s.warna}),s.nama))):"",el("div",{kelas:"gambar"},g,tip),
