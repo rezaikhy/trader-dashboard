@@ -1,0 +1,6 @@
+data/
+_situs/
+__pycache__/
+alamat_online.txt
+*.lnk
+*.bak

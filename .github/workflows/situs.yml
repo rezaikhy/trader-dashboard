@@ -1,0 +1,30 @@
+name: situs
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: "7,37 * * * 1-5"
+    - cron: "17 */3 * * 0,6"
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: situs
+jobs:
+  situs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.terbit.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 test_app.py && python3 uji_sama.py
+      - run: python3 bangun.py
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _situs
+      - id: terbit
+        uses: actions/deploy-pages@v4

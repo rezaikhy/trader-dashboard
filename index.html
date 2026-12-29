@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dashboard Trader & Keuangan</title>
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:light;--latar:#f5f6f7;--kartu:#fff;--garis:#dfe2e5;--teks:#191919;--redup:#5f6368;
+--s1:#257de0;--s2:#f47230;--s3:#00b894;--naik:#006c10;--turun:#c02a2b;--awas:#8a5a00;--awas-latar:#fff4d9;--sim:#6a4ce2}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--latar:#101112;--kartu:#191919;--garis:#33363a;--teks:#efefef;--redup:#a3a7ab;
+--s1:#338ced;--s2:#e76624;--s3:#00a888;--naik:#3cc451;--turun:#f07b7c;--awas:#fbb315;--awas-latar:#2e2611;--sim:#9887ef}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--latar);color:var(--teks);font:15px/1.45 "Segoe UI",system-ui,sans-serif}
+header{background:var(--kartu);border-bottom:1px solid var(--garis);position:sticky;top:0;z-index:5}
+.atas{max-width:1160px;margin:auto;padding:10px 16px 0;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+h1{font-size:17px;margin:0;margin-right:auto}h2{font-size:16px;margin:0 0 10px}
+nav{max-width:1160px;margin:auto;padding:0 8px;display:flex;overflow-x:auto}
+nav button{border:0;background:none;border-radius:0;padding:11px 10px;color:var(--redup);white-space:nowrap;border-bottom:3px solid transparent}
+nav button[aria-current]{color:var(--teks);font-weight:600;border-color:var(--s1)}
+main{max-width:1160px;margin:auto;padding:16px;display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+section{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}section[hidden],[hidden]{display:none!important}
+.kartu{background:var(--kartu);border:1px solid var(--garis);border-radius:10px;padding:16px;min-width:0}
+.dua{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}
+.angka{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(165px,1fr))}
+.angka b{display:block;font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}.angka .besar b{font-size:30px;line-height:1.2}
+.angka .besar{grid-column:1/-1}small,.redup{color:var(--redup)}small{font-size:13px}
+.naik{color:var(--naik)}.turun{color:var(--turun)}
+button,input,select{font:inherit;color:inherit;min-height:38px;border:1px solid var(--garis);border-radius:7px;background:var(--kartu);padding:6px 11px}
+button{cursor:pointer}button:hover{border-color:var(--redup)}button.utama{background:#1f66ba;border-color:#1f66ba;color:#fff;font-weight:600}
+button.kecil{min-height:30px;padding:2px 9px;font-size:13px}button:disabled{opacity:.5}
+:focus-visible{outline:2px solid var(--s1);outline-offset:2px}
+.pilih{display:inline-flex;border:1px solid var(--garis);border-radius:8px;overflow:hidden}
+.pilih button{border:0;border-radius:0}.pilih button[aria-pressed=true]{background:#1f66ba;color:#fff}
+form,.baris{display:flex;flex-wrap:wrap;gap:10px;align-items:end}label{display:grid;gap:3px;font-size:13px;color:var(--redup)}
+label input,label select{font-size:15px;color:var(--teks);width:160px;max-width:100%}label.cek{display:flex;align-items:center;gap:7px;min-height:38px}
+label.cek input{width:auto;min-height:0}.lebar input{width:260px}
+.gulir{overflow-x:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:8px 10px;text-align:right;border-bottom:1px solid var(--garis);white-space:nowrap}th{font-size:13px;font-weight:500;color:var(--redup)}
+th:first-child,td:first-child,.kiri{text-align:left}tr:last-child td{border-bottom:0}td small{display:block}
+td .nama{max-width:210px;overflow:hidden;text-overflow:ellipsis}
+.tautan{border:0;background:none;padding:0;min-height:0;font-weight:600;color:var(--s1);text-align:left}
+.pesan{background:var(--awas-latar);color:var(--awas);border-radius:8px;padding:10px 14px}.pesan p{margin:3px 0}
+#simulasi-pita{background:var(--sim);color:#fff;text-align:center;padding:5px 10px;font-size:14px}
+@media (prefers-color-scheme:dark){#simulasi-pita{color:#111}}
+#roti{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--teks);color:var(--kartu);padding:11px 18px;border-radius:9px;max-width:92vw;z-index:9}
+.gambar{position:relative;touch-action:pan-y}.gambar svg{display:block;width:100%}.gambar text{fill:var(--redup);font-size:12px}
+.tip{position:absolute;top:4px;pointer-events:none;background:var(--kartu);border:1px solid var(--garis);border-radius:7px;padding:7px 10px;font-size:13px;white-space:nowrap}
+.kunci{display:inline-block;width:14px;height:0;border-top:3px solid;margin-right:6px;vertical-align:middle}.legenda{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;margin-bottom:6px}
+.batang{height:9px;border-radius:0 4px 4px 0;background:var(--garis);position:relative;min-width:110px}.batang i{position:absolute;inset:0 auto 0 0;background:var(--s1);border-radius:0 4px 4px 0}
+.batang u{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--teks)}
+.berita a{color:inherit;text-decoration:none;font-weight:600}.berita a:hover{text-decoration:underline}.berita div{padding:10px 0;border-bottom:1px solid var(--garis)}
+details{margin-top:8px}summary{cursor:pointer;font-size:13px;color:var(--redup)}details .gulir{max-height:260px;overflow:auto}
+footer{max-width:1160px;margin:auto;padding:0 16px 30px;color:var(--redup);font-size:13px}
+@media (max-width:560px){main{padding:10px}.kartu{padding:12px}label,label input,label select,.lebar input{width:100%}form>label:not(.cek){flex:1 1 42%}.angka .besar b{font-size:25px}.angka{grid-template-columns:1fr 1fr}.angka b{font-size:17px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="atas"><h1>Dashboard Trader & Keuangan</h1>
+    <small id="jam" aria-live="polite">Memuat…</small>
+    <div class="pilih" role="group" aria-label="Mode investasi" id="mode"><button data-m="asli">Asli</button><button data-m="simulasi">Simulasi</button></div>
+  </div>
+  <nav id="nav" aria-label="Halaman"></nav>
+  <div id="simulasi-pita" hidden>Mode simulasi: uang virtual, harga pasar sungguhan. Tidak memengaruhi data asli.</div>
+</header>
+<main>
+  <div class="pesan" id="ingat" role="status" hidden></div>
+
+  <section id="portofolio">
+    <div class="kartu angka" id="ringkas"></div>
+    <div class="kartu"><h2>Posisi</h2><div class="gulir" id="posisi"></div></div>
+    <div class="kartu"><h2>Nilai portofolio per hari</h2><div id="g-nilai"></div></div>
+  </section>
+
+  <section id="pasar" hidden>
+    <div class="kartu"><div class="baris" style="margin-bottom:10px"><h2 id="j-grafik" style="margin:0;margin-right:auto"></h2>
+      <div class="pilih" role="group" aria-label="Rentang" id="rentang"><button data-r="1b">1 bln</button><button data-r="6b">6 bln</button><button data-r="1t">1 thn</button><button data-r="5t">5 thn</button></div></div>
+      <div id="g-harga"></div></div>
+    <div class="dua">
+      <div class="kartu"><h2>Daftar pantau</h2><div class="gulir" id="pantau"></div>
+        <form id="f-pantau" style="margin-top:12px"><label>Pasar<select name="pasar"></select></label><label>Kode<input name="simbol" required placeholder="BBRI" autocomplete="off"></label><button class="utama">Pantau</button></form></div>
+      <div class="kartu"><h2>Alarm harga</h2><div class="gulir" id="alarm"></div>
+        <form id="f-alarm" style="margin-top:12px"><label>Aset<select name="simbol"></select></label><label>Bunyi jika harga<select name="arah"><option value="atas">naik ke atau di atas</option><option value="bawah">turun ke atau di bawah</option></select></label><label>Harga<input name="harga" required inputmode="decimal"></label><button class="utama">Pasang</button></form>
+        <p class="redup"><small>Alarm hanya bekerja selama halaman ini terbuka. <button class="kecil" id="izin" type="button">Izinkan notifikasi</button></small></p></div>
+    </div>
+  </section>
+
+  <section id="transaksi" hidden>
+    <div class="kartu"><h2 id="j-trx"></h2>
+      <form id="f-trx">
+        <label>Jenis<select name="jenis"><option value="beli">Beli</option><option value="jual">Jual</option><option value="setor" class="asli">Setor dana</option><option value="tarik" class="asli">Tarik dana</option><option value="dividen" class="asli">Dividen</option></select></label>
+        <label data-u="beli jual dividen">Pasar<select name="pasar"></select></label>
+        <label data-u="beli jual dividen">Kode<input name="simbol" placeholder="BBCA" autocomplete="off"></label>
+        <label data-u="beli jual"><span id="satuan">Jumlah lot</span><input name="jumlah" inputmode="decimal"></label>
+        <label data-u="beli jual" class="asli">Harga per lembar/unit<input name="harga" inputmode="decimal"></label>
+        <label data-u="beli jual" class="asli" id="l-kurs">Kurs dolar (Rp)<input name="kurs" inputmode="decimal"></label>
+        <label data-u="beli jual" class="asli">Biaya broker (Rp)<input name="biaya" inputmode="decimal" placeholder="0"></label>
+        <label data-u="setor tarik dividen">Jumlah (Rp)<input name="jumlah_rp" inputmode="decimal"></label>
+        <label class="asli">Tanggal<input name="tanggal" type="date"></label>
+        <label class="lebar">Catatan<input name="catatan" maxlength="200" placeholder="Alasan masuk atau keluar"></label>
+        <label class="cek asli" data-u="beli"><input type="checkbox" name="tanpa_kas"> Sudah dimiliki sebelumnya, jangan potong kas</label>
+        <label class="cek asli" data-u="setor tarik"><input type="checkbox" name="dari_saldo" checked> Sambungkan ke saldo di halaman Keuangan</label>
+        <button class="utama">Simpan</button>
+      </form><p class="redup" id="pratinjau" aria-live="polite"></p></div>
+    <div class="kartu"><div class="baris" style="margin-bottom:8px"><h2 style="margin:0;margin-right:auto">Jurnal</h2><button class="kecil" id="ulang" hidden>Ulang simulasi dari awal</button></div><div class="gulir" id="jurnal"></div></div>
+  </section>
+
+  <section id="target" hidden>
+    <div class="kartu"><h2>Kalkulator ukuran posisi</h2>
+      <form id="f-ukur"><label>Modal (Rp)<input name="modal" inputmode="decimal"></label><label>Risiko per transaksi (%)<input name="risiko" value="1" inputmode="decimal"></label><label>Harga masuk<input name="masuk" inputmode="decimal"></label><label>Harga stop loss<input name="stop" inputmode="decimal"></label><label>Satuan<select name="satuan"><option value="100">Lot IDX (100 lembar)</option><option value="usd">Unit, harga dalam dolar</option></select></label></form>
+      <p id="h-ukur" aria-live="polite" class="redup"></p></div>
+    <div class="kartu"><h2>Target dan batas saya</h2>
+      <form id="f-target"><label>Cadangan kas (%)<input name="kas" inputmode="decimal"></label><label>Batas per aset (%)<input name="maks" inputmode="decimal"></label><label>Toleransi selisih (poin)<input name="band" inputmode="decimal"></label><div style="flex-basis:100%" class="baris" id="bobot"></div>
+        <label>Pasar<select name="pasar"></select></label><label>Tambah aset ke target<input name="baru" placeholder="BMRI" autocomplete="off"></label><button type="button" id="tambah-target">Tambah</button><button class="utama">Simpan target</button></form>
+      <p class="redup"><small>Bobot dibagi sebanding ke dana di luar cadangan kas. Contoh: 2, 1, 1 berarti 50%, 25%, 25%. Kosongkan bobot untuk menghapus aset dari target.</small></p></div>
+    <div class="kartu"><h2>Selisih terhadap target</h2><div class="gulir" id="usulan"></div></div>
+  </section>
+
+  <section id="rutin" hidden>
+    <div class="kartu"><h2>Simulasi investasi rutin</h2><p class="redup">Seandainya Anda membeli aset ini setiap bulan dengan jumlah tetap, memakai harga historis sungguhan.</p>
+      <form id="f-rutin"><label>Pasar<select name="pasar"></select></label><label>Kode<input name="simbol" required value="BBCA" autocomplete="off"></label><label>Setoran per bulan (Rp)<input name="setoran" required value="500.000" inputmode="decimal"></label><label>Selama<select name="tahun"><option value="1">1 tahun</option><option value="3">3 tahun</option><option value="5" selected>5 tahun</option><option value="10">10 tahun</option></select></label><button class="utama">Hitung</button></form>
+      <div id="h-rutin" class="angka" style="margin:16px 0"></div><div id="g-rutin"></div>
+      <p class="redup"><small>Dibeli pada harga penutupan bulan. Belum termasuk dividen, biaya broker, dan pajak; pecahan lembar diperbolehkan. Hasil masa lalu tidak menjamin hasil mendatang.</small></p></div>
+  </section>
+
+  <section id="keuangan" hidden>
+    <div class="kartu angka" id="k-ringkas"></div>
+    <div class="kartu"><h2>Catat uang masuk atau keluar</h2>
+      <form id="f-uang"><label>Jenis<select name="jenis"><option value="keluar">Pengeluaran</option><option value="masuk">Pemasukan</option><option value="awal">Saldo awal</option><option value="setor">Pindah ke investasi</option><option value="tarik">Tarik dari investasi</option></select></label>
+        <label>Jumlah (Rp)<input name="jumlah" required inputmode="decimal"></label><label id="l-kat">Kategori<select name="kategori"></select></label><label>Tanggal<input name="tanggal" type="date" required></label><label class="lebar">Catatan<input name="catatan" maxlength="200"></label><button class="utama">Simpan</button></form></div>
+    <div class="baris"><label>Bulan yang ditampilkan<input type="month" id="bulan"></label></div>
+    <div class="dua"><div class="kartu"><h2>Pengeluaran dan anggaran</h2><div class="gulir" id="k-kategori"></div>
+        <form id="f-anggaran" style="margin-top:12px"><label>Kategori<select name="kategori"></select></label><label>Anggaran per bulan (Rp)<input name="jumlah" required inputmode="decimal" placeholder="0 untuk menghapus"></label><button class="utama">Atur</button></form></div>
+      <div class="kartu"><h2>Masuk dan keluar, 6 bulan</h2><div id="g-uang"></div></div></div>
+    <div class="kartu"><h2>Catatan bulan ini</h2><div class="gulir" id="k-catatan"></div></div>
+  </section>
+
+  <section id="berita" hidden><div class="kartu berita"><h2>Berita 7 hari terakhir</h2><div id="i-berita">Memuat…</div></div></section>
+</main>
+<footer>Harga dari Yahoo Finance bisa tertunda, periksa harga di aplikasi broker sebelum bertransaksi. Aplikasi ini mencatat dan menghitung, tidak mengirim order dan bukan nasihat investasi.</footer>
+<div id="roti" role="alert" hidden></div>
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+function el(tag,atr={},...isi){const e=document.createElement(tag);for(const[k,v]of Object.entries(atr))k==="klik"?e.onclick=v:v!=null&&v!==false&&e.setAttribute(k==="kelas"?"class":k,v===true?"":v);e.append(...isi.flat().filter(x=>x!=null));return e}
+const svg=(tag,atr,teks)=>{const e=document.createElementNS("http://www.w3.org/2000/svg",tag);for(const k in atr)e.setAttribute(k,atr[k]);if(teks!=null)e.textContent=teks;return e};
+const isi=(s,...x)=>$(s).replaceChildren(...x.flat().filter(v=>v!=null));
+const nf=(n,d=0)=>new Intl.NumberFormat("id-ID",{maximumFractionDigits:d}).format(n);
+const rp=n=>(Math.round(n)<0?"−":"")+"Rp"+nf(Math.abs(Math.round(n)));
+const plus=n=>(Math.round(n)>0?"+":"")+rp(n);
+const persen=n=>(n>0?"▲ ":n<0?"▼ ":"")+nf(Math.abs(n),2)+"%";
+const warna=n=>n>0?"naik":n<0?"turun":"";
+const harga=(n,m)=>n==null?"–":(m==="USD"?"US$":m==="IDR"?"Rp":"")+nf(n,n<10?4:2);
+const kode=s=>s.replace(/\.JK$/,"");
+const banyak=(s,n)=>s.endsWith(".JK")&&n%100===0?nf(n/100)+" lot":nf(n,6)+(s.endsWith(".JK")?" lembar":" unit");
+const hariIni=()=>new Date().toLocaleDateString("sv");
+/* "5.975" = 5975, "0,5" dan "0.5" = setengah: titik dianggap ribuan hanya bila diikuti tepat 3 angka */
+function angka(t){t=String(t??"").replace(/[\sRp$]/g,"");if(!t)return null;
+  if(t.includes(","))t=t.replace(/\./g,"").replace(",",".");else if(/^[1-9]\d{0,2}(\.\d{3})+$/.test(t))t=t.replace(/\./g,"");
+  return /^\d*\.?\d+$|^\d+\.$/.test(t)?+t:NaN}
+let waktuRoti;function roti(t){$("#roti").textContent=t;$("#roti").hidden=false;clearTimeout(waktuRoti);waktuRoti=setTimeout(()=>$("#roti").hidden=true,6000)}
+async function api(alamat,data){if(window.MESIN)return MESIN.api(alamat,data);let r;try{r=await fetch(alamat,data?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)}:{})}catch{throw Error("Aplikasi tidak menjawab. Pastikan jendela Buka Dashboard masih terbuka.")}
+  const j=await r.json();if(!r.ok)throw Error(j.salah||"Gagal");return j}
+async function simpan(alamat,data,ok="Tersimpan"){try{await api(alamat,data);roti(ok);await muat();return true}catch(e){roti(e.message);return false}}
+const tabel=(kepala,baris,kosong)=>baris.length?el("table",{},el("thead",{},el("tr",{},kepala.map((k,i)=>el("th",{scope:"col",kelas:baris[0][i]?.className==="kiri"?"kiri":null},k)))),el("tbody",{},baris.map(b=>el("tr",{},b.map(c=>c instanceof Node&&c.tagName==="TD"?c:el("td",{},c)))))):el("p",{kelas:"redup"},kosong);
+const td=(k,...x)=>el("td",{kelas:k},...x);
+const stat=(nama,nilai,k="",ket)=>el("div",{},el("small",{},nama),el("b",{kelas:k},nilai),ket?el("small",{},ket):null);
+
+/* ---------- grafik garis dengan garis bantu, papan tik, dan tabel ---------- */
+function garis(wadah,label,seri,fmt){
+  const w=$(wadah);if(label.length<2){w.replaceChildren(el("p",{kelas:"redup"},"Grafik muncul setelah ada data minimal 2 hari."));return}
+  const L=Math.max(280,w.clientWidth||700),T=260,kr=8,ata=10,bw=24,semua=seri.flatMap(s=>s.nilai).filter(v=>v!=null);
+  let lo=Math.min(...semua),hi=Math.max(...semua);if(lo===hi){lo*=.99;hi=hi*1.01||1}
+  const kasar=(hi-lo)/4,p=10**Math.floor(Math.log10(kasar)),lang=[1,2,2.5,5,10].map(x=>x*p).find(x=>x>=kasar);
+  lo=Math.floor(lo/lang)*lang;hi=Math.ceil(hi/lang)*lang;
+  const pendek=v=>Math.abs(v)>=1e6?nf(v/(Math.abs(v)>=1e9?1e9:1e6),2)+(Math.abs(v)>=1e9?" M":" jt"):nf(v,4);
+  const kn=66,X=i=>kr+i*(L-kr-kn)/(label.length-1),Y=v=>ata+(hi-v)*(T-ata-bw)/(hi-lo),g=svg("svg",{viewBox:`0 0 ${L} ${T}`,height:T,role:"img",tabindex:0,"aria-label":`Grafik ${seri[0].nama}, ${label[0]} sampai ${label.at(-1)}. Gunakan panah kiri dan kanan.`});
+  for(let v=lo;v<=hi+lang/2;v+=lang){g.append(svg("line",{x1:kr,x2:L-kn,y1:Y(v),y2:Y(v),stroke:"var(--garis)"}),svg("text",{x:L-kn+6,y:Y(v)+4},pendek(v)))}
+  const n=Math.min(5,Math.floor(L/110),label.length);for(let k=0;k<n;k++){const i=Math.round(k*(label.length-1)/(n-1||1));g.append(svg("text",{x:X(i),y:T-6,"text-anchor":k===0?"start":k===n-1?"end":"middle"},label[i]))}
+  [...seri].reverse().forEach(s=>{let d="",naik=false;s.nilai.forEach((v,i)=>{if(v==null){naik=false;return}d+=(naik?"L":"M")+X(i).toFixed(1)+" "+Y(v).toFixed(1);naik=true});g.append(svg("path",{d,fill:"none",stroke:s.warna,"stroke-width":2,"stroke-linejoin":"round"}))});
+  const tegak=svg("line",{y1:ata,y2:T-bw,stroke:"var(--redup)",visibility:"hidden"}),tip=el("div",{kelas:"tip",hidden:true});g.append(tegak);
+  let kini=label.length-1;const tunjuk=i=>{kini=Math.max(0,Math.min(label.length-1,i));const x=X(kini);tegak.setAttribute("x1",x);tegak.setAttribute("x2",x);tegak.setAttribute("visibility","visible");
+    tip.hidden=false;tip.replaceChildren(el("small",{},label[kini]),...seri.filter(s=>s.nilai[kini]!=null).map(s=>el("div",{},el("span",{kelas:"kunci",style:"border-color:"+s.warna}),el("b",{},fmt(s.nilai[kini]))," ",el("small",{},s.nama))));
+    const sk=w.clientWidth/L;tip.style.left=Math.max(0,x*sk>w.clientWidth/2?x*sk-tip.offsetWidth-10:x*sk+10)+"px"};
+  const tutup=()=>{tip.hidden=true;tegak.setAttribute("visibility","hidden")};
+  g.onpointermove=e=>{const r=g.getBoundingClientRect();tunjuk(Math.round(((e.clientX-r.left)*L/r.width-kr)/(L-kr-kn)*(label.length-1)))};g.onpointerleave=tutup;g.onfocus=()=>tunjuk(kini);g.onblur=tutup;
+  g.onkeydown=e=>{const a={ArrowLeft:-1,ArrowRight:1}[e.key];if(a){e.preventDefault();tunjuk(kini+a)}};
+  w.replaceChildren(seri.length>1?el("div",{kelas:"legenda"},seri.map(s=>el("span",{},el("span",{kelas:"kunci",style:"border-color:"+s.warna}),s.nama))):"",el("div",{kelas:"gambar"},g,tip),
+    el("details",{},el("summary",{},"Lihat sebagai tabel"),el("div",{kelas:"gulir"},tabel(["Tanggal",...seri.map(s=>s.nama)],label.map((l,i)=>[l,...seri.map(s=>s.nilai[i]==null?"–":fmt(s.nilai[i]))]).reverse(),""))));
+}
+
+/* ---------- keadaan ---------- */
+let D=null,K=null,mode=localStorage.trader_mode==="simulasi"?"simulasi":"asli",hal="portofolio",pilihan="^JKSE",rentang="6b",urut=0,targetKotor=false,sudahBunyi=new Set();
+const HALAMAN={portofolio:"Portofolio",pasar:"Pasar & Alarm",transaksi:"Transaksi",target:"Target & Risiko",rutin:"Simulasi Rutin",keuangan:"Keuangan",berita:"Berita"};
+const KAT={keluar:["Makan","Transportasi","Rumah","Tagihan & pulsa","Belanja","Kesehatan","Pendidikan","Keluarga","Hiburan","Cicilan & utang","Sedekah","Lainnya"],masuk:["Gaji","Bonus","Usaha","Hadiah","Bunga & dividen","Lainnya"]};
+isi("#nav",Object.entries(HALAMAN).map(([k,v])=>el("button",{"data-h":k,klik:()=>buka(k)},v)));
+$$("select[name=pasar]").forEach(s=>s.append(el("option",{value:"idx"},"Indonesia (IDX)"),el("option",{value:"as"},"Amerika / lainnya"),el("option",{value:"kripto"},"Kripto")));
+function buka(h){hal=h;$$("main>section").forEach(s=>s.hidden=s.id!==h);$$("#nav button").forEach(b=>b.dataset.h===h?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current"));
+  gambar();if(h==="pasar")muatGrafik();if(h==="berita")muatBerita();if(h==="keuangan")muatKeuangan()}
+async function muat(){const no=++urut;try{const d=await api("/api/dashboard?mode="+mode);if(no!==urut)return;D=d;jam();gambar();bunyikan();if(hal==="keuangan")await muatKeuangan()}
+  catch(e){if(no===urut){$("#jam").textContent="Gagal memuat";roti(e.message)}}}
+
+function jam(){const w=window.MESIN?MESIN.waktuHarga()*1000:Date.now(),d=new Date(w);
+  $("#jam").textContent=(window.MESIN?"Harga per ":"Diperbarui ")+d.toLocaleString("id-ID",{...(d.toDateString()===new Date().toDateString()?{}:{day:"numeric",month:"short"}),hour:"2-digit",minute:"2-digit"});
+  if(Date.now()-w>6*36e5)D.ingat.push("Harga online sudah lebih dari 6 jam tidak diperbarui.")}
+
+function gambar(){if(!D)return;const sim=mode==="simulasi";
+  $$("#mode button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===mode));$("#simulasi-pita").hidden=!sim;$("#ulang").hidden=!sim;
+  const bunyi=D.alarm.filter(a=>a.bunyi).map(a=>`Alarm: ${kode(a.simbol)} ${a.arah==="atas"?"mencapai atau melewati":"turun ke atau di bawah"} ${harga(a.harga,a.mata_uang)}, kini ${harga(a.kini,a.mata_uang)}.`);
+  const ingat=[...bunyi,...D.ingat,...(D.usang.length?["Harga terbaru gagal diambil untuk "+D.usang.map(kode).join(", ")+"; memakai harga terakhir yang tersimpan."]:[])];
+  $("#ingat").hidden=!ingat.length||hal==="keuangan";isi("#ingat",ingat.map(t=>el("p",{},t)));
+  const g=stat(sim?"Nilai portofolio virtual":"Nilai portofolio",rp(D.total));g.className="besar";
+  isi("#ringkas",g,stat("Perubahan hari bursa terakhir",plus(D.harian),warna(D.harian)),stat("Untung/rugi belum dijual",plus(D.laba_buka),warna(D.laba_buka)),stat("Untung/rugi sudah dijual",plus(D.realisasi),warna(D.realisasi),D.jual_total?`${D.jual_untung} dari ${D.jual_total} penjualan untung`:""),D.dividen?stat("Dividen",rp(D.dividen)):null,stat("Kas",rp(D.kas)));
+  isi("#posisi",tabel(["Aset","Jumlah","Harga","Rata-rata beli","Nilai","Untung/rugi","Porsi"],D.posisi.map(p=>[td("",el("button",{kelas:"tautan",klik:()=>lihat(p.simbol)},kode(p.simbol)),el("small",{kelas:"nama"},p.nama)),banyak(p.simbol,p.jumlah),td("",harga(p.harga,p.mata_uang),p.persen!=null?el("small",{kelas:warna(p.persen)},persen(p.persen)):null),rp(p.modal/p.jumlah),rp(p.nilai),td(warna(p.laba),plus(p.laba),el("small",{kelas:warna(p.laba)},persen(100*p.laba/p.modal))),nf(p.porsi,1)+"%"]),sim?"Belum ada posisi. Buka halaman Transaksi untuk membeli dengan uang virtual.":"Belum ada posisi. Buka halaman Transaksi, lalu catat saham yang sudah Anda miliki."));
+  if(hal==="portofolio")garis("#g-nilai",D.riwayat.map(x=>x[0]),[{nama:"Nilai portofolio",nilai:D.riwayat.map(x=>x[1]),warna:"var(--s1)"}],rp);
+
+  isi("#pantau",tabel(["Aset","Harga","Perubahan",""],D.pantau.map(x=>[td("",el("button",{kelas:"tautan",klik:()=>lihat(x.simbol)},kode(x.simbol)),el("small",{kelas:"nama"},x.nama)),harga(x.harga,x.jenis==="INDEX"?"":x.mata_uang),td(warna(x.persen),x.persen==null?"–":persen(x.persen)),el("button",{kelas:"kecil","aria-label":"Hapus "+x.simbol,klik:()=>simpan(`/api/${mode}/pantau-hapus`,{simbol:x.simbol},"Dihapus dari pantauan")},"Hapus")]),"Belum ada aset yang dipantau."));
+  isi("#alarm",tabel(["Aset","Syarat","Status",""],D.alarm.map(a=>[kode(a.simbol),(a.arah==="atas"?"≥ ":"≤ ")+harga(a.harga,a.mata_uang),a.bunyi?"Sudah berbunyi":"Menunggu",td("",a.bunyi?el("button",{kelas:"kecil",klik:()=>{sudahBunyi.delete(mode+a.id);simpan(`/api/${mode}/alarm-ulang`,{id:a.id},"Alarm aktif lagi")}},"Aktifkan"):null," ",el("button",{kelas:"kecil",klik:()=>simpan(`/api/${mode}/alarm-hapus`,{id:a.id},"Alarm dihapus")},"Hapus"))]),"Belum ada alarm."));
+  const s=$("#f-alarm [name=simbol]"),lama=s.value,semua=[...new Set([...D.posisi,...D.pantau].map(x=>x.simbol))];if([...s.options].map(o=>o.value).join()!==semua.join()){s.replaceChildren(...semua.map(x=>el("option",{value:x},kode(x))));if(semua.includes(lama))s.value=lama}
+
+  const NAMA={beli:"Beli",jual:"Jual",setor:"Setor dana",tarik:"Tarik dana",dividen:"Dividen"};
+  isi("#jurnal",tabel(["Tanggal","Transaksi","Jumlah","Harga","Nilai","Untung/rugi","Catatan",""],D.transaksi.map(t=>[t.tanggal,td("kiri",NAMA[t.jenis]+(t.simbol?" "+kode(t.simbol):"")),t.jumlah?banyak(t.simbol,t.jumlah):"–",t.harga?harga(t.harga,t.mata_uang):"–",rp(t.jumlah_rp??t.jumlah*t.harga*t.kurs),td(warna(t.laba??0),t.laba==null?"–":plus(t.laba)),td("kiri",t.catatan||""),el("button",{kelas:"kecil",klik:()=>confirm("Hapus transaksi ini? Semua hitungan akan menyesuaikan.")&&simpan(`/api/${mode}/transaksi-hapus`,{id:t.id},"Transaksi dihapus")},"Hapus")]),"Belum ada transaksi."));
+  aturFormTrx();
+  if(!targetKotor)isiTarget(D.target,D.aturan);gambarUsulan();ukur()}
+
+const lihat=s=>{pilihan=s;buka("pasar");scrollTo(0,0)};
+async function muatGrafik(){const s=pilihan,r=rentang;$("#j-grafik").textContent=kode(s);$$("#rentang button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.r===r));$("#g-harga").style.opacity=.5;
+  try{const g=await api("/api/grafik?"+new URLSearchParams({simbol:s,rentang:r}));if(s!==pilihan||r!==rentang)return;const m=[...D?.pantau??[],...D?.posisi??[]].find(x=>x.simbol===s);garis("#g-harga",g.tanggal,g.seri.map((x,i)=>({...x,warna:`var(--s${i+1})`})),v=>harga(v,m?.jenis==="INDEX"?"":m?.mata_uang))}
+  catch(e){if(s===pilihan)isi("#g-harga",el("p",{kelas:"redup"},"Grafik belum tersedia: "+e.message))}$("#g-harga").style.opacity=1}
+function bunyikan(){for(const a of D.alarm)if(a.bunyi&&!sudahBunyi.has(mode+a.id)){sudahBunyi.add(mode+a.id);try{if(window.Notification?.permission==="granted")new Notification("Alarm "+kode(a.simbol),{body:`Harga kini ${harga(a.kini,a.mata_uang)}`})}catch{/* Chrome Android tidak mendukung; pita alarm di halaman tetap tampil */}}}
+
+/* ---------- transaksi ---------- */
+const F=$("#f-trx");
+function aturFormTrx(){const j=F.jenis,sim=mode==="simulasi";$$("#f-trx option.asli").forEach(o=>{o.hidden=o.disabled=sim});if(sim&&!["beli","jual"].includes(j.value))j.value="beli";
+  $("#j-trx").textContent=sim?"Beli atau jual dengan uang virtual":"Catat transaksi";
+  $$("#f-trx [data-u],#f-trx label.asli").forEach(l=>l.hidden=(l.dataset.u&&!l.dataset.u.split(" ").includes(j.value))||(sim&&l.classList.contains("asli")));
+  const p=F.pasar.value;$("#satuan").textContent=p==="idx"?"Jumlah lot (100 lembar)":"Jumlah unit";$("#l-kurs").hidden||=p==="idx";
+  if(D.kurs)F.kurs.placeholder=nf(D.kurs);if(!F.tanggal.value)F.tanggal.value=hariIni();pratinjau()}
+function pratinjau(){const n=angka(F.jumlah.value),h=angka(F.harga.value),idx=F.pasar.value==="idx",sim=mode==="simulasi",t=$("#pratinjau");t.textContent="";
+  if(!["beli","jual"].includes(F.jenis.value)){const x=angka(F.jumlah_rp.value);if(x)t.textContent=rp(x);return}
+  if(sim){t.textContent="Memakai harga pasar terakhir yang tersedia, juga saat bursa tutup. Biaya otomatis: beli 0,15%, jual 0,25%.";return}
+  if(n&&h){const k=idx?1:angka(F.kurs.value)||D.kurs;t.textContent=(idx?`${nf(n,2)} lot (${nf(n*100)} lembar) × ${harga(h,"IDR")}`:`${nf(n,6)} unit × US$${nf(h,4)} × kurs ${rp(k)}`)+` = ${rp((idx?n*100:n)*h*k)}, ditambah/dikurangi biaya ${rp(angka(F.biaya.value)||0)}`}}
+F.oninput=()=>D&&aturFormTrx();
+F.onsubmit=async e=>{e.preventDefault();const j=F.jenis.value,jb=["beli","jual"].includes(j),n=angka(F.jumlah.value),d={jenis:j,tanggal:F.tanggal.value,catatan:F.catatan.value};
+  if(j!=="setor"&&j!=="tarik")Object.assign(d,{pasar:F.pasar.value,simbol:F.simbol.value});
+  if(jb)Object.assign(d,{jumlah:F.pasar.value==="idx"?Math.round(n*1e4)/100:n,harga:angka(F.harga.value),biaya:angka(F.biaya.value)??0,kurs:angka(F.kurs.value),tanpa_kas:F.tanpa_kas.checked});else Object.assign(d,{jumlah_rp:angka(F.jumlah_rp.value),dari_saldo:F.dari_saldo.checked});
+  const b=e.submitter;b.disabled=true;if(await simpan(`/api/${mode}/transaksi`,d)){for(const k of["jumlah","harga","biaya","jumlah_rp","catatan"])F[k].value="";pratinjau()}b.disabled=false};
+$("#ulang").onclick=()=>confirm("Hapus semua transaksi simulasi dan mulai lagi dengan Rp100 juta virtual? Data asli tidak berubah.")&&simpan("/api/simulasi/ulang",{},"Simulasi dimulai lagi");
+
+/* ---------- target dan risiko ---------- */
+const FT=$("#f-target");
+const kotakBobot=(s,w)=>el("label",{},kode(s),el("input",{"data-s":s,inputmode:"decimal",value:w===""?"":nf(w,2)}));
+function isiTarget(t,a){for(const k of["kas","maks","band"])FT[k].value=nf(a[k],2);isi("#bobot",[...new Set([...Object.keys(t),...D.posisi.map(p=>p.simbol)])].map(s=>kotakBobot(s,t[s]??"")))}
+FT.addEventListener("input",()=>targetKotor=true);
+$("#tambah-target").onclick=()=>{let s=FT.baru.value.trim().toUpperCase(),p=FT.pasar.value;if(!s)return;if(p==="idx"&&!s.endsWith(".JK"))s+=".JK";if(p==="kripto"&&!s.endsWith("-USD"))s+="-USD";if(!$$("#bobot input").some(i=>i.dataset.s===s))$("#bobot").append(kotakBobot(s,1));targetKotor=true;FT.baru.value=""};
+FT.onsubmit=async e=>{e.preventDefault();const t={};for(const i of $$("#bobot input")){const v=angka(i.value);if(Number.isNaN(v))return roti("Bobot "+kode(i.dataset.s)+" bukan angka.");if(v)t[i.dataset.s]=v}
+  try{await api(`/api/${mode}/target`,{target:t,aturan:{kas:angka(FT.kas.value),maks:angka(FT.maks.value),band:angka(FT.band.value)}});targetKotor=false;roti("Target tersimpan");await muat()}catch(x){roti(x.message)}};
+function gambarUsulan(){const u=D.usulan;if(!u||u.pesan)return isi("#usulan",el("p",{kelas:"redup"},u?u.pesan:"Isi bobot target di atas untuk melihat selisihnya."));
+  isi("#usulan",tabel(["Aset","Porsi kini (batang) dan target (garis)","Kini","Target","Selisih","Untuk kembali ke target"],u.baris.map(b=>{const o=u.order.find(x=>x.simbol===b.simbol);return[kode(b.simbol),el("div",{kelas:"batang"},el("i",{style:`width:${Math.min(100,b.kini)}%`}),el("u",{style:`left:${Math.min(99,b.target)}%`})),nf(b.kini,1)+"%",nf(b.target,1)+"%",(b.selisih>0?"+":"")+nf(b.selisih,1),o?`${o.aksi} ${banyak(o.simbol,o.jumlah)} (${rp(o.nilai)})`:!b.dilacak?"tidak ada di target":u.terlalu_kecil.includes(b.simbol)?"dana kurang untuk satuan terkecil":"dalam toleransi"]}),""),
+    el("p",{kelas:"redup"},`Kas setelahnya sekitar ${rp(u.kas_sesudah)}. Ini hitungan terhadap target Anda sendiri, bukan saran beli atau jual.`))}
+const FU=$("#f-ukur");FU.onsubmit=e=>e.preventDefault();FU.oninput=ukur;
+function ukur(){if(!FU.modal.placeholder||D)FU.modal.placeholder=nf(D?.total||0);const m=angka(FU.modal.value)??D?.total,r=angka(FU.risiko.value),a=angka(FU.masuk.value),b=angka(FU.stop.value),h=$("#h-ukur"),usd=FU.satuan.value==="usd";
+  if(!(m>0&&r>0&&a>0&&b>0))return h.textContent="Isi harga masuk dan stop loss. Modal kosong berarti memakai nilai portofolio.";if(b>=a)return h.textContent="Stop loss harus di bawah harga masuk.";if(usd&&!D?.kurs)return h.textContent="Kurs dolar belum tersedia.";
+  const k=usd?D.kurs:1,u=usd?.0001:100,batas=m*(D?.aturan.maks??25)/100,ris=Math.floor(m*r/100/((a-b)*k)/u+1e-9)*u,mak=Math.floor(batas/(a*k)/u+1e-9)*u,n=Math.min(ris,mak);
+  h.textContent=n>0?`Maksimal ${usd?nf(n,4)+" unit":nf(n/100)+" lot"}, senilai ${rp(n*a*k)}. Jika stop loss kena, rugi sekitar ${rp(n*(a-b)*k)} (${nf(100*n*(a-b)*k/m,2)}% modal), belum termasuk biaya.`+(mak<ris?` Dibatasi oleh batas per aset ${nf(D?.aturan.maks??25)}%.`:""):"Modal atau risiko terlalu kecil untuk membeli satu satuan."}
+
+/* ---------- simulasi rutin ---------- */
+$("#f-rutin").onsubmit=async e=>{e.preventDefault();const f=e.target,b=e.submitter;b.disabled=true;
+  try{const r=await api("/api/rutin?"+new URLSearchParams({simbol:f.simbol.value,pasar:f.pasar.value,setoran:angka(f.setoran.value),tahun:f.tahun.value})),[,m,n]=r.titik.at(-1);
+    isi("#h-rutin",stat("Total setoran",rp(m),"",r.nama),stat("Nilai sekarang",rp(n)),stat("Hasil",plus(n-m),warna(n-m),persen(100*(n-m)/m)));garis("#g-rutin",r.titik.map(x=>x[0]),[{nama:"Nilai investasi",nilai:r.titik.map(x=>x[2]),warna:"var(--s1)"},{nama:"Total setoran",nilai:r.titik.map(x=>x[1]),warna:"var(--s2)"}],rp);
+    if(r.bulan<r.diminta)roti(`Data hanya tersedia ${r.bulan} bulan.`)}catch(x){roti(x.message)}b.disabled=false};
+
+/* ---------- keuangan ---------- */
+const FK=$("#f-uang");
+async function muatKeuangan(){try{K=await api("/api/keuangan");gambarKeuangan()}catch(e){roti(e.message)}}
+function aturKategori(){const j=FK.jenis.value,ada=KAT[j];$("#l-kat").hidden=!ada;if(ada&&FK.kategori.dataset.j!==j){FK.kategori.dataset.j=j;FK.kategori.replaceChildren(...ada.map(k=>el("option",{},k)))}}
+FK.onchange=aturKategori;
+FK.onsubmit=async e=>{e.preventDefault();const j=FK.jenis.value,pindah=j==="setor"||j==="tarik",n=angka(FK.jumlah.value),d={jenis:j,tanggal:FK.tanggal.value,catatan:FK.catatan.value};
+  if(await simpan(pindah?"/api/asli/transaksi":"/api/keuangan/catat",pindah?{...d,jumlah_rp:n,dari_saldo:true}:{...d,jumlah:n,kategori:FK.kategori.value})){FK.jumlah.value=FK.catatan.value=""}};
+$("#f-anggaran").onsubmit=async e=>{e.preventDefault();const f=e.target;if(await simpan("/api/keuangan/anggaran",{kategori:f.kategori.value,jumlah:angka(f.jumlah.value)},"Anggaran tersimpan"))f.jumlah.value=""};
+$("#bulan").onchange=()=>K&&gambarKeuangan();
+function gambarKeuangan(){const bl=$("#bulan").value||hariIni().slice(0,7),c=K.catatan.filter(x=>x.tanggal.startsWith(bl)),jum=(a,j)=>a.filter(x=>x.jenis===j).reduce((s,x)=>s+x.jumlah,0),masuk=jum(c,"masuk"),keluar=jum(c,"keluar");
+  const b=stat("Kekayaan bersih (saldo + investasi asli)",rp(K.saldo+K.investasi),"","Belum dikurangi utang di luar catatan ini");b.className="besar";
+  isi("#k-ringkas",b,stat("Saldo tabungan",rp(K.saldo),K.saldo<0?"turun":"",K.saldo<0?"Minus: catat saldo awal atau pemasukan yang terlewat":""),stat("Investasi",rp(K.investasi)),stat("Masuk bulan ini",rp(masuk)),stat("Keluar bulan ini",rp(keluar)),stat("Sisa bulan ini",plus(masuk-keluar),warna(masuk-keluar),masuk?nf(100*(masuk-keluar)/masuk)+"% dari pemasukan":""));
+  const per={};c.filter(x=>x.jenis==="keluar").forEach(x=>per[x.kategori]=(per[x.kategori]||0)+x.jumlah);
+  isi("#k-kategori",tabel(["Kategori","","Terpakai","Anggaran","Sisa"],[...new Set([...Object.keys(per),...Object.keys(K.anggaran)])].sort((a,b)=>(per[b]||0)-(per[a]||0)).map(k=>{const p=per[k]||0,a=K.anggaran[k],mak=a||keluar||1;return[k,el("div",{kelas:"batang"},el("i",{style:`width:${Math.min(100,100*p/mak)}%`+(a&&p>a?";background:var(--turun)":"")})),rp(p),a?rp(a):"–",a?td(p>a?"turun":"",p>a?"Lewat "+rp(p-a):rp(a-p)):"–"]}),"Belum ada pengeluaran bulan ini."));
+  isi("#k-catatan",tabel(["Tanggal","Kategori","Jumlah","Catatan",""],c.map(x=>{const plusK=["masuk","awal","dari_investasi"].includes(x.jenis);return[x.tanggal,td("kiri",x.kategori+(x.jenis==="ke_investasi"?" (setor)":x.jenis==="dari_investasi"?" (tarik)":"")),td(plusK?"naik":"",(plusK?"+":"−")+rp(x.jumlah)),td("kiri",x.catatan),el("button",{kelas:"kecil",klik:()=>confirm("Hapus catatan ini?")&&simpan(x.sumber==="asli"?"/api/asli/transaksi-hapus":"/api/keuangan/hapus",{id:x.id},"Catatan dihapus")},"Hapus")]}),"Belum ada catatan pada bulan ini."));
+  const [y,m]=bl.split("-").map(Number),bulan=[...Array(6)].map((_,i)=>{const d=new Date(y,m-6+i,1);return{id:d.toLocaleDateString("sv").slice(0,7),nama:d.toLocaleDateString("id-ID",{month:"short",year:"2-digit"})}}).map(b=>{const a=K.catatan.filter(x=>x.tanggal.startsWith(b.id));return{...b,masuk:jum(a,"masuk"),keluar:jum(a,"keluar")}}),mak=Math.max(1,...bulan.flatMap(b=>[b.masuk,b.keluar]));
+  const bt=(v,w,n)=>el("div",{title:`${n} ${rp(v)}`,style:"display:flex;align-items:center;gap:8px;margin:2px 0"},el("div",{style:`height:12px;border-radius:0 4px 4px 0;width:${v?Math.max(1,60*v/mak):0}%;background:${w}`}),el("small",{},rp(v)));
+  isi("#g-uang",el("div",{kelas:"legenda"},el("span",{},el("span",{kelas:"kunci",style:"border-color:var(--s1)"}),"Masuk"),el("span",{},el("span",{kelas:"kunci",style:"border-color:var(--s2)"}),"Keluar")),bulan.map(b=>el("div",{style:"display:grid;grid-template-columns:52px 1fr;align-items:center;margin-bottom:8px"},el("small",{},b.nama),el("div",{},bt(b.masuk,"var(--s1)","Masuk"),bt(b.keluar,"var(--s2)","Keluar")))))}
+
+/* ---------- berita ---------- */
+async function muatBerita(){const m=mode;try{const r=await api("/api/berita?mode="+m);if(m!==mode)return;isi("#i-berita",r.gagal.length?el("p",{kelas:"redup"},"Gagal memuat berita untuk "+r.gagal.map(kode).join(", ")+"."):null,r.berita.length?r.berita.map(b=>el("div",{},el("a",{href:b.link,target:"_blank",rel:"noopener noreferrer"},b.judul),el("br"),el("small",{},(b.simbol==="^JKSE"?"IHSG":kode(b.simbol))+" · "+new Date(b.waktu*1000).toLocaleString("id-ID",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})))):el("p",{kelas:"redup"},"Belum ada berita."))}catch(e){isi("#i-berita",el("p",{kelas:"redup"},e.message))}}
+
+/* ---------- lain-lain ---------- */
+$("#f-pantau").onsubmit=async e=>{e.preventDefault();const f=e.target;if(await simpan(`/api/${mode}/pantau`,{pasar:f.pasar.value,simbol:f.simbol.value},"Ditambahkan ke pantauan"))f.simbol.value=""};
+$("#f-alarm").onsubmit=async e=>{e.preventDefault();const f=e.target;if(await simpan(`/api/${mode}/alarm`,{simbol:f.simbol.value,arah:f.arah.value,harga:angka(f.harga.value)},"Alarm terpasang"))f.harga.value=""};
+$("#izin").onclick=async()=>roti(await window.Notification?.requestPermission()==="granted"?"Notifikasi aktif":"Notifikasi tidak diizinkan browser");
+$$("#mode button").forEach(b=>b.onclick=()=>{mode=localStorage.trader_mode=b.dataset.m;targetKotor=false;muat().then(()=>{if(hal==="berita")muatBerita()})});
+$$("#rentang button").forEach(b=>b.onclick=()=>{rentang=b.dataset.r;muatGrafik()});
+let tUkuran;addEventListener("resize",()=>{clearTimeout(tUkuran);tUkuran=setTimeout(()=>{if(hal==="pasar")muatGrafik();else if(hal==="portofolio")gambar()},200)});
+FK.tanggal.value=hariIni();$("#bulan").value=hariIni().slice(0,7);$("#f-anggaran [name=kategori]").append(...KAT.keluar.map(k=>el("option",{},k)));aturKategori();
+function mulai(){buka("portofolio");muat();setInterval(muat,60000)}
+if(window.MESIN)MESIN.siap(mulai);else mulai();
+</script>
+</body>
+</html>
