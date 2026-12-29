@@ -46,6 +46,7 @@ td .nama{max-width:210px;overflow:hidden;text-overflow:ellipsis}
 .gambar .baru{animation:muncul .7s ease-out}@keyframes muncul{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
 @media (prefers-reduced-motion:reduce){.gambar .baru{animation:none}}
 .tip{position:absolute;top:4px;pointer-events:none;background:var(--kartu);border:1px solid var(--garis);border-radius:7px;padding:7px 10px;font-size:13px;white-space:nowrap}
+.saring{margin-bottom:10px;max-width:100%;overflow-x:auto}.saring button{white-space:nowrap}h3{font-size:15px;margin:18px 0 8px}td input{width:84px}
 .kunci{display:inline-block;width:14px;height:0;border-top:3px solid;margin-right:6px;vertical-align:middle}.legenda{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;margin-bottom:6px}
 .batang{height:9px;border-radius:0 4px 4px 0;background:var(--garis);position:relative;min-width:110px}.batang i{position:absolute;inset:0 auto 0 0;background:var(--s1);border-radius:0 4px 4px 0}
 .batang u{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--teks)}
@@ -78,12 +79,21 @@ footer{max-width:1160px;margin:auto;padding:0 16px 30px;color:var(--redup);font-
       <div class="pilih" role="group" aria-label="Rentang" id="rentang"><button data-r="1b">1 bln</button><button data-r="6b">6 bln</button><button data-r="1t">1 thn</button><button data-r="5t">5 thn</button></div></div>
       <div id="g-harga"></div></div>
     <div class="dua">
-      <div class="kartu"><h2>Daftar pantau</h2><div class="gulir" id="pantau"></div>
-        <form id="f-pantau" style="margin-top:12px"><label>Pasar<select name="pasar"></select></label><label>Kode<input name="simbol" required placeholder="BBRI" autocomplete="off"></label><button class="utama">Pantau</button></form></div>
+      <div class="kartu"><h2>Daftar pantau</h2><div class="pilih saring" role="group" aria-label="Saring daftar pantau" id="s-pantau"><button type="button" data-k="">Semua</button><button type="button" data-k="id">Indonesia</button><button type="button" data-k="as">Amerika</button><button type="button" data-k="kripto">Kripto</button><button type="button" data-k="lain">Indeks & kurs</button></div><div class="gulir" id="pantau"></div>
+        <h3>Tambah aset ke daftar pantau</h3><form id="f-pantau"><label>Pasar<select name="pasar"></select></label><label>Kode<input name="simbol" required placeholder="BBRI" autocomplete="off"></label><button class="utama">Pantau</button></form></div>
       <div class="kartu"><h2>Alarm harga</h2><div class="gulir" id="alarm"></div>
         <form id="f-alarm" style="margin-top:12px"><label>Aset<select name="simbol"></select></label><label>Bunyi jika harga<select name="arah"><option value="atas">naik ke atau di atas</option><option value="bawah">turun ke atau di bawah</option></select></label><label>Harga<input name="harga" required inputmode="decimal"></label><button class="utama">Pasang</button></form>
         <p class="redup"><small>Alarm hanya bekerja selama halaman ini terbuka. <button class="kecil" id="izin" type="button">Izinkan notifikasi</button></small></p></div>
     </div>
+    <div class="kartu"><h2>Daftar prioritas untuk dipelajari</h2>
+      <p class="redup">Diurutkan dari risiko yang lebih rendah, dengan aturan yang sama untuk semua aset. Skor tidak meramal keuntungan.</p><div class="pilih saring" role="group" aria-label="Saring daftar prioritas" id="s-prioritas"><button type="button" data-k="">Semua</button><button type="button" data-k="id">Indonesia</button><button type="button" data-k="as">Amerika</button><button type="button" data-k="kripto">Kripto</button></div>
+      <label class="cek"><input type="checkbox" id="cukup" checked>Hanya yang terjangkau modal awal di rencana</label>
+      <div class="gulir" id="prioritas"><p class="redup">Menghitung…</p></div>
+      <details><summary>Cara menghitung skor</summary><p class="redup"><small>Skor 0–100: ayunan harga 60 hari terakhir (40), penurunan terdalam selama sekitar 10 tahun (40), dan kondisi tren (20). Makin tenang dan makin dangkal penurunannya, makin tinggi skornya. Saham yang jarang bergerak dan kripto yang dipatok ke dolar tidak diberi peringkat. Laba perusahaan, utang, dan valuasi tidak dihitung, jadi periksa sendiri sebelum membeli.</small></p></details></div>
+    <div class="kartu"><h2>Rencana investasi</h2>
+      <p class="redup">Pilih aset dengan tombol "Tambah" di daftar prioritas, lalu isi kemampuan Anda.</p>
+      <form id="f-rencana"><label>Modal awal (Rp)<input name="modal" inputmode="decimal"></label><label>Setoran per bulan (Rp)<input name="setoran" inputmode="decimal"></label><label>Lama (bulan)<input name="bulan" inputmode="numeric"></label><label>Cadangan kas (%)<input name="cadangan" inputmode="decimal"></label><label>Minimal beli saham AS/kripto (Rp)<input name="min" inputmode="decimal"></label><button class="utama">Simpan rencana</button></form>
+      <div id="r-aset" class="gulir" style="margin-top:12px"></div><div id="r-hasil"></div></div>
   </section>
 
   <section id="transaksi" hidden>
@@ -151,6 +161,7 @@ footer{max-width:1160px;margin:auto;padding:0 16px 30px;color:var(--redup);font-
 <div id="roti" role="alert" hidden></div>
 
 <script src="tren.js"></script>
+<script src="rencana.js"></script>
 <script>
 "use strict";
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -212,13 +223,13 @@ function garis(wadah,label,seri,fmt){
 }
 
 /* ---------- keadaan ---------- */
-let D=null,K=null,mode=localStorage.trader_mode==="simulasi"?"simulasi":"asli",hal="portofolio",pilihan="^JKSE",rentang="6b",urut=0,targetKotor=false,sudahBunyi=new Set();
+let D=null,K=null,mode=localStorage.trader_mode==="simulasi"?"simulasi":"asli",hal="portofolio",pilihan="^JKSE",rentang="6b",urut=0,targetKotor=false,saring={pantau:"",prioritas:""},sudahBunyi=new Set();
 const HALAMAN={portofolio:"Portofolio",pasar:"Pasar & Alarm",transaksi:"Transaksi",target:"Target & Risiko",tren:"Agen Tren",rutin:"Simulasi Rutin",keuangan:"Keuangan",berita:"Berita"};
 const KAT={keluar:["Makan","Transportasi","Rumah","Tagihan & pulsa","Belanja","Kesehatan","Pendidikan","Keluarga","Hiburan","Cicilan & utang","Sedekah","Lainnya"],masuk:["Gaji","Bonus","Usaha","Hadiah","Bunga & dividen","Lainnya"]};
 isi("#nav",Object.entries(HALAMAN).map(([k,v])=>el("button",{"data-h":k,klik:()=>buka(k)},v)));
 $$("select[name=pasar]").forEach(s=>s.append(el("option",{value:"idx"},"Indonesia (IDX)"),el("option",{value:"as"},"Amerika / lainnya"),el("option",{value:"kripto"},"Kripto")));
 function buka(h){hal=h;$$("main>section").forEach(s=>s.hidden=s.id!==h);$$("#nav button").forEach(b=>b.dataset.h===h?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current"));
-  gambar();if(h==="pasar")muatGrafik();if(h==="berita")muatBerita();if(h==="keuangan")muatKeuangan();if(h==="tren")muatTren()}
+  gambar();if(h==="pasar"){muatGrafik();muatPrioritas()}if(h==="berita")muatBerita();if(h==="keuangan")muatKeuangan();if(h==="tren")muatTren()}
 async function muat(){const no=++urut;try{const d=await api("/api/dashboard?mode="+mode);if(no!==urut)return;D=d;jam();gambar();bunyikan();if(hal==="keuangan")await muatKeuangan()}
   catch(e){if(no===urut){$("#jam").textContent="Gagal memuat";roti(e.message)}}}
 
@@ -236,20 +247,62 @@ function gambar(){if(!D)return;const sim=mode==="simulasi";
   isi("#posisi",tabel(["Aset","Jumlah","Harga","Rata-rata beli","Nilai","Untung/rugi","Porsi"],D.posisi.map(p=>[td("",el("button",{kelas:"tautan",klik:()=>lihat(p.simbol)},kode(p.simbol)),el("small",{kelas:"nama"},p.nama)),banyak(p.simbol,p.jumlah),td("",harga(p.harga,p.mata_uang),p.persen!=null?el("small",{kelas:warna(p.persen)},persen(p.persen)):null),rp(p.modal/p.jumlah),rp(p.nilai),td(warna(p.laba),plus(p.laba),el("small",{kelas:warna(p.laba)},persen(100*p.laba/p.modal))),nf(p.porsi,1)+"%"]),sim?"Belum ada posisi. Buka halaman Transaksi untuk membeli dengan uang virtual.":"Belum ada posisi. Buka halaman Transaksi, lalu catat saham yang sudah Anda miliki."));
   if(hal==="portofolio")garis("#g-nilai",D.riwayat.map(x=>x[0]),[{nama:"Nilai portofolio",nilai:D.riwayat.map(x=>x[1]),warna:"var(--s1)"}],rp);
 
-  isi("#pantau",tabel(["Aset","Harga","Perubahan",""],D.pantau.map(x=>[td("",el("button",{kelas:"tautan",klik:()=>lihat(x.simbol)},kode(x.simbol)),el("small",{kelas:"nama"},x.nama)),harga(x.harga,x.jenis==="INDEX"?"":x.mata_uang),td(warna(x.persen),x.persen==null?"–":persen(x.persen)),el("button",{kelas:"kecil","aria-label":"Hapus "+x.simbol,klik:()=>simpan(`/api/${mode}/pantau-hapus`,{simbol:x.simbol},"Dihapus dari pantauan")},"Hapus")]),"Belum ada aset yang dipantau."));
+  isi("#pantau",tabel(["Aset","Harga","Perubahan",""],D.pantau.filter(x=>!saring.pantau||pasarnya(x)===saring.pantau).map(x=>[td("",el("button",{kelas:"tautan",klik:()=>lihat(x.simbol)},kode(x.simbol)),el("small",{kelas:"nama"},x.nama)),harga(x.harga,x.jenis==="INDEX"?"":x.mata_uang),td(warna(x.persen),x.persen==null?"–":persen(x.persen)),el("button",{kelas:"kecil","aria-label":"Hapus "+x.simbol,klik:()=>simpan(`/api/${mode}/pantau-hapus`,{simbol:x.simbol},"Dihapus dari pantauan")},"Hapus")]),D.pantau.length?"Tidak ada aset pantauan di pasar ini.":"Belum ada aset yang dipantau."));
   isi("#alarm",tabel(["Aset","Syarat","Status",""],D.alarm.map(a=>[kode(a.simbol),(a.arah==="atas"?"≥ ":"≤ ")+harga(a.harga,a.mata_uang),a.bunyi?"Sudah berbunyi":"Menunggu",td("",a.bunyi?el("button",{kelas:"kecil",klik:()=>{sudahBunyi.delete(mode+a.id);simpan(`/api/${mode}/alarm-ulang`,{id:a.id},"Alarm aktif lagi")}},"Aktifkan"):null," ",el("button",{kelas:"kecil",klik:()=>simpan(`/api/${mode}/alarm-hapus`,{id:a.id},"Alarm dihapus")},"Hapus"))]),"Belum ada alarm."));
   const s=$("#f-alarm [name=simbol]"),lama=s.value,semua=[...new Set([...D.posisi,...D.pantau].map(x=>x.simbol))];if([...s.options].map(o=>o.value).join()!==semua.join()){s.replaceChildren(...semua.map(x=>el("option",{value:x},kode(x))));if(semua.includes(lama))s.value=lama}
 
   const NAMA={beli:"Beli",jual:"Jual",setor:"Setor dana",tarik:"Tarik dana",dividen:"Dividen"};
   isi("#jurnal",tabel(["Tanggal","Transaksi","Jumlah","Harga","Nilai","Untung/rugi","Catatan",""],D.transaksi.map(t=>[t.tanggal,td("kiri",NAMA[t.jenis]+(t.simbol?" "+kode(t.simbol):"")),t.jumlah?banyak(t.simbol,t.jumlah):"–",t.harga?harga(t.harga,t.mata_uang):"–",rp(t.jumlah_rp??t.jumlah*t.harga*t.kurs),td(warna(t.laba??0),t.laba==null?"–":plus(t.laba)),td("kiri",t.catatan||""),el("button",{kelas:"kecil",klik:()=>confirm("Hapus transaksi ini? Semua hitungan akan menyesuaikan.")&&simpan(`/api/${mode}/transaksi-hapus`,{id:t.id},"Transaksi dihapus")},"Hapus")]),"Belum ada transaksi."));
   aturFormTrx();
-  if(!targetKotor)isiTarget(D.target,D.aturan);gambarUsulan();ukur()}
+  if(!targetKotor)isiTarget(D.target,D.aturan);gambarUsulan();ukur();gambarRencana()}
 
 const lihat=s=>{pilihan=s;buka("pasar");scrollTo(0,0)};
 async function muatGrafik(){const s=pilihan,r=rentang;$("#j-grafik").textContent=kode(s);$$("#rentang button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.r===r));$("#g-harga").style.opacity=.5;
   try{const g=await api("/api/grafik?"+new URLSearchParams({simbol:s,rentang:r}));if(s!==pilihan||r!==rentang)return;const m=[...D?.pantau??[],...D?.posisi??[]].find(x=>x.simbol===s);garis("#g-harga",g.tanggal,g.seri.map((x,i)=>({...x,warna:`var(--s${i+1})`})),v=>harga(v,m?.jenis==="INDEX"?"":m?.mata_uang))}
   catch(e){if(s===pilihan)isi("#g-harga",el("p",{kelas:"redup"},"Grafik belum tersedia: "+e.message))}$("#g-harga").style.opacity=1}
 function bunyikan(){for(const a of D.alarm)if(a.bunyi&&!sudahBunyi.has(mode+a.id)){sudahBunyi.add(mode+a.id);try{if(window.Notification?.permission==="granted")new Notification("Alarm "+kode(a.simbol),{body:`Harga kini ${harga(a.kini,a.mata_uang)}`})}catch{/* Chrome Android tidak mendukung; pita alarm di halaman tetap tampil */}}}
+
+/* ---------- saringan, prioritas, dan rencana ---------- */
+const pasarnya=x=>["INDEX","CURRENCY","FUTURE"].includes(x.jenis)||/^\^|=/.test(x.simbol)?"lain":RENCANA.kelompok(x.simbol);
+function pilihSaring(n,k){saring[n]=k;$$(`#s-${n} button`).forEach(b=>b.setAttribute("aria-pressed",b.dataset.k===k))}
+for(const n of["pantau","prioritas"]){$$(`#s-${n} button`).forEach(b=>b.onclick=()=>{pilihSaring(n,b.dataset.k);if(D)n==="pantau"?gambar():gambarPrioritas()});pilihSaring(n,"")}
+$("#f-pantau").pasar.addEventListener("change",e=>{pilihSaring("pantau",{idx:"id"}[e.target.value]??e.target.value);if(D)gambar()});
+
+let P=null,R=null,rencanaKotor=false,urutP=0;const FR=$("#f-rencana");
+async function muatPrioritas(){const no=++urutP;try{let d=await api("/api/prioritas");
+    if(!d){if(!D)await muat();d=[]; // versi laptop: hanya aset yang dimiliki dan dipantau
+      for(const x of new Map([...D.pantau,...D.posisi].filter(x=>pasarnya(x)!=="lain"&&x.harga).map(x=>[x.simbol,x])).values()){try{const {r,a}=await ambilTren(x.simbol);if(a)d.push({...RENCANA.ringkas(x.simbol,a,TREN.bersih(r,x.simbol).c),nama:x.nama,harga:x.harga,mata_uang:x.mata_uang,harga_rp:x.harga*(x.mata_uang==="USD"?D.kurs:1)})}catch{/* aset ini dilewati */}}}
+    if(no!==urutP)return;P=d;gambarPrioritas();gambarRencana()}
+  catch(e){if(no===urutP&&!P)isi("#prioritas",el("p",{kelas:"redup"},"Daftar prioritas gagal dimuat: "+e.message))}}
+const bacaRencana=()=>({modal:angka(FR.modal.value)??0,setoran:angka(FR.setoran.value)??0,bulan:angka(FR.bulan.value),cadangan:angka(FR.cadangan.value)??0,min:angka(FR.min.value),aset:R.aset});
+function salahRencana(p){if([p.modal,p.setoran,p.bulan,p.cadangan,p.min,...Object.values(p.aset)].some(v=>!Number.isFinite(v)))return"Isi semua kolom rencana dengan angka.";
+  if(!Number.isInteger(p.bulan)||p.bulan<1||p.bulan>60)return"Lama rencana harus 1 sampai 60 bulan.";if(p.cadangan>90)return"Cadangan kas paling besar 90%.";if(!(p.min>0))return"Minimal beli harus lebih dari 0.";if(Object.values(p.aset).some(w=>w<=0))return"Bobot harus lebih dari 0.";return""}
+function gambarPrioritas(){if(!P||!D||!R)return;const p=bacaRencana(),min=p.min>0?p.min:5e4,ada=p.modal*(1-p.cadangan/100)/1.0015,cukup=$("#cukup").checked;
+  const semua=RENCANA.urutkan(P).filter(x=>!saring.prioritas||RENCANA.kelompok(x.simbol)===saring.prioritas),cocok=semua.filter(x=>!cukup||RENCANA.satuan(x,min)<=ada),b=cocok.slice(0,15);
+  isi("#prioritas",tabel(["Aset","Skor","Tren","Ayunan per tahun","Penurunan terdalam","Minimal beli",""],b.map((x,i)=>[td("",el("button",{kelas:"tautan",klik:()=>lihat(x.simbol)},`${i+1}. ${kode(x.simbol)}`),el("small",{kelas:"nama"},x.nama)),nf(x.skor),td(wTren(x.tren),LAMBANG[x.tren]),pct(x.vol,0),"−"+pct(x.turun,0),td("",rp(RENCANA.satuan(x,min)),el("small",{},RENCANA.kelompok(x.simbol)==="id"?"1 lot":"nominal minimal")),
+      el("button",{kelas:"kecil","aria-label":(R.aset[x.simbol]?"Keluarkan ":"Tambah ")+kode(x.simbol),klik:()=>{if(R.aset[x.simbol])delete R.aset[x.simbol];else if(Object.keys(R.aset).length>=20)return roti("Paling banyak 20 aset dalam satu rencana.");else R.aset[x.simbol]=1;rencanaKotor=true;gambarAset();gambarPrioritas()}},R.aset[x.simbol]?"Keluarkan":"Tambah")]),
+      semua.length?"Tidak ada yang terjangkau modal awal ini. Naikkan modal awal atau matikan saringan di atas.":"Belum ada aset yang bisa dinilai di pasar ini."),
+    el("p",{kelas:"redup"},el("small",{},`Menampilkan ${b.length} dari ${cocok.length} aset yang cocok.`+(window.MESIN?"":" Versi laptop hanya menilai aset yang Anda miliki dan pantau; versi online menilai semua aset di daftar."))))}
+function gambarRencana(){if(!D)return;if(!rencanaKotor){const r=D.rencana??{modal:1e6,setoran:5e5,bulan:12,cadangan:D.aturan.kas,min:5e4,aset:{}},tanda=mode+JSON.stringify(r);
+    if(R?.tanda!==tanda){R={tanda,aset:{...r.aset}};for(const k of["modal","setoran","bulan","cadangan","min"])FR[k].value=nf(r[k],2);gambarAset();gambarPrioritas();return}}
+  hasilRencana()}
+function gambarAset(){const s=Object.keys(R.aset);isi("#r-aset",s.length?tabel(["Aset pilihan Anda","Bobot",""],s.map(x=>[kode(x),el("input",{"aria-label":"Bobot "+kode(x),inputmode:"decimal",value:nf(R.aset[x],2)}),el("button",{kelas:"kecil",type:"button",klik:()=>{delete R.aset[x];rencanaKotor=true;gambarAset();gambarPrioritas()}},"Keluarkan")]),""):null);
+  $$("#r-aset input").forEach((i,n)=>i.oninput=()=>{R.aset[s[n]]=angka(i.value)??0;rencanaKotor=true;hasilRencana()});hasilRencana()}
+FR.oninput=()=>{rencanaKotor=true;gambarPrioritas();hasilRencana()};$("#cukup").onchange=gambarPrioritas;
+FR.onsubmit=async e=>{e.preventDefault();const p=bacaRencana(),x=salahRencana(p);if(x)return roti(x);try{await api(`/api/${mode}/rencana`,p);rencanaKotor=false;roti("Rencana tersimpan");await muat()}catch(x){roti(x.message)}};
+function hasilRencana(){if(!R||!P)return;const s=Object.keys(R.aset),p=bacaRencana(),x=salahRencana(p),pesan=t=>isi("#r-hasil",el("p",{kelas:"redup"},t));
+  if(!s.length)return pesan("Belum ada aset yang dipilih.");if(x)return pesan(x);
+  const data=Object.fromEntries(P.map(x=>[x.simbol,x])),hilang=s.filter(x=>!data[x]),h=RENCANA.hitung(p,data),jumlah=(k,n)=>RENCANA.kelompok(k)==="id"?nf(n/100)+" lot":nf(n,6)+" unit";if(!h.aset.length)return pesan("Data aset pilihan Anda belum tersedia.");
+  const m=[];if(p.modal<h.minimal)m.push(`Modal awal kurang ${rp(h.minimal-p.modal)} untuk langsung memiliki semua aset ini.`+(h.lengkap?` Dengan setoran rutin, semuanya terbeli di bulan ke-${h.lengkap}.`:` Sampai bulan ke-${p.bulan} belum semuanya terbeli. Kurangi asetnya, pilih yang lebih murah, atau tambah setoran.`));
+  const lebih=h.aset.filter(a=>100*a.porsi>D.aturan.maks+.05);if(lebih.length&&h.aset.length>1)m.push(`Di atas batas per aset Anda (${nf(D.aturan.maks,2)}%): ${lebih.map(a=>`${kode(a.simbol)} ${pct(a.porsi,0)}`).join(", ")}. Menambah jumlah aset memperkecil porsinya.`);
+  for(const a of h.aset){if(data[a.simbol].tren==="turun")m.push(`${kode(a.simbol)} sedang dalam tren turun. Cari tahu penyebabnya sebelum membeli.`)}
+  if(h.aset.length===1)m.push("Rencana ini hanya berisi satu aset, jadi seluruh hasilnya bergantung pada satu harga.");if(hilang.length)m.push("Tidak ikut dihitung karena datanya belum ada: "+hilang.map(kode).join(", ")+".");
+  m.push(`Kalau semua aset turun sedalam penurunan terburuknya dulu, nilainya berkurang sekitar ${rp(h.rugi)}. Pakai uang yang tidak dibutuhkan dalam waktu dekat.`);
+  isi("#r-hasil",el("div",{kelas:"angka",style:"margin-top:14px"},stat("Modal minimal untuk semua aset",rp(h.minimal),"","termasuk biaya dan cadangan kas"),stat(`Total setoran ${p.bulan} bulan`,rp(h.setor)),stat("Terbeli aset",rp(h.nilai)),stat("Sisa kas",rp(h.kas))),
+    el("h3",{},"Yang perlu diperhatikan"),el("ul",{style:"margin:0;padding-left:20px"},m.map(x=>el("li",{style:"margin:6px 0"},x))),
+    el("h3",{},"Pembagian di akhir rencana"),el("div",{kelas:"gulir"},tabel(["Aset","Minimal beli","Pertama dibeli","Jumlah","Nilai","Porsi","Target"],h.aset.map(a=>[kode(a.simbol),rp(a.minimal),a.pertama?"Bulan "+a.pertama:"Belum terbeli",jumlah(a.simbol,a.jumlah),rp(a.nilai),pct(a.porsi),pct(a.bobot)]),"")),
+    el("h3",{},"Jadwal per bulan"),el("div",{kelas:"gulir",style:"max-height:420px"},tabel(["Bulan","Dana masuk","Rencana pembelian","Sisa kas"],h.jadwal.map(j=>[nf(j.bulan),rp(j.masuk),td("kiri",j.beli.length?j.beli.map(b=>`${kode(b.simbol)} ${jumlah(b.simbol,b.jumlah)} (${rp(b.nilai)})`).join(", "):"Menabung dulu"),rp(j.kas)]),"")),
+    el("p",{kelas:"redup"},el("small",{},"Dihitung dengan harga dan kurs sekarang yang dianggap tetap, serta biaya beli 0,15%. Biaya, pajak, dan nominal minimal di aplikasi broker Anda bisa berbeda. Ini hitungan atas aset pilihan Anda sendiri, bukan saran membeli.")))}
 
 /* ---------- transaksi ---------- */
 const F=$("#f-trx");
@@ -354,10 +407,10 @@ function gabungan(r){const k=$("#t-gabung");k.hidden=!r;if(!r)return;k.replaceCh
   el("ul",{style:"padding-left:20px"},r.map(g=>el("li",{},`${g.nama}: mengikuti tren mengalahkan beli-simpan di ${g.menang} dari ${g.aset} aset, dan penurunan terdalamnya lebih kecil di ${g.redam} dari ${g.aset}.`))),el("p",{kelas:"redup"},el("small",{},"Harga banyak aset bergerak bersamaan, jadi selisih beberapa poin belum tentu berarti. Daftarnya berisi aset yang populer sekarang, sehingga hasil masa lalunya cenderung terlihat lebih baik dari kenyataan.")))}
 
 /* ---------- lain-lain ---------- */
-$("#f-pantau").onsubmit=async e=>{e.preventDefault();const f=e.target;if(await simpan(`/api/${mode}/pantau`,{pasar:f.pasar.value,simbol:f.simbol.value},"Ditambahkan ke pantauan"))f.simbol.value=""};
+$("#f-pantau").onsubmit=async e=>{e.preventDefault();const f=e.target;if(await simpan(`/api/${mode}/pantau`,{pasar:f.pasar.value,simbol:f.simbol.value},"Ditambahkan ke pantauan")){f.simbol.value="";pilihSaring("pantau","");gambar()}};
 $("#f-alarm").onsubmit=async e=>{e.preventDefault();const f=e.target;if(await simpan(`/api/${mode}/alarm`,{simbol:f.simbol.value,arah:f.arah.value,harga:angka(f.harga.value)},"Alarm terpasang"))f.harga.value=""};
 $("#izin").onclick=async()=>roti(await window.Notification?.requestPermission()==="granted"?"Notifikasi aktif":"Notifikasi tidak diizinkan browser");
-$$("#mode button").forEach(b=>b.onclick=()=>{mode=localStorage.trader_mode=b.dataset.m;targetKotor=false;muat().then(()=>{if(hal==="berita")muatBerita();if(hal==="tren")muatTren()})});
+$$("#mode button").forEach(b=>b.onclick=()=>{mode=localStorage.trader_mode=b.dataset.m;targetKotor=rencanaKotor=false;muat().then(()=>{if(hal==="pasar")muatPrioritas();if(hal==="berita")muatBerita();if(hal==="tren")muatTren()})});
 $$("#rentang button").forEach(b=>b.onclick=()=>{rentang=b.dataset.r;muatGrafik()});
 let tUkuran;addEventListener("resize",()=>{clearTimeout(tUkuran);tUkuran=setTimeout(()=>{if(hal==="pasar")muatGrafik();else if(hal==="tren"&&pilihTren&&simpanTren.get(pilihTren)?.a)rinciTren(pilihTren);else if(hal==="portofolio")gambar()},200)});
 FK.tanggal.value=hariIni();$("#bulan").value=hariIni().slice(0,7);$("#f-anggaran [name=kategori]").append(...KAT.keluar.map(k=>el("option",{},k)));aturKategori();

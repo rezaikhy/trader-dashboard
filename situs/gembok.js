@@ -49,7 +49,8 @@ window.MESIN = (() => {
     harga: async () => (await ambil("harga.json", 50)).harga,
     riwayat: s => ambil("riwayat/" + encodeURIComponent(s.replace("^", "_")) + ".json", 600),
     berita: () => ambil("berita.json", 600),
-    rapor: () => ambil("rapor.json", 3600)
+    rapor: () => ambil("rapor.json", 3600),
+    ringkas: () => ambil("ringkas.json", 600)
   });
 
   function layar() {

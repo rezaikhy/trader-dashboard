@@ -29,7 +29,7 @@ hari = [(dt.date.today() - dt.timedelta(days=i)).isoformat() for i in range(40)]
 def langkah():
     s, m = acak.choice(["BBCA.JK", "TLKM.JK", "GOTO.JK", "AAPL", "BTC-USD", "^JKSE", "SALAH.JK"]), acak.choice(["asli", "asli", "simulasi"])
     j = acak.choice(["setor", "setor", "beli", "beli", "beli", "jual", "jual", "tarik", "dividen", "hapus", "target", "alarm",
-                     "pantau", "tren", "tren", "keu", "keu", "keu-hapus", "anggaran"] + (["ulang"] if acak.random() < .1 else []))
+                     "pantau", "rencana", "tren", "tren", "keu", "keu", "keu-hapus", "anggaran"] + (["ulang"] if acak.random() < .1 else []))
     t, rp = acak.choice(hari), acak.choice([1, 250_000, 7_500_000, 90_000_000, 0, -5])
     if j in ("beli", "jual"):
         n = acak.choice([100, 300, 1500, 1, 0.5]) if s.endswith(".JK") else acak.choice([0.01, 0.5, 3])
@@ -42,6 +42,9 @@ def langkah():
     if j == "target":
         return m, "target", {"target": {x: acak.choice([1, 2, 5.5]) for x in acak.sample(["BBCA.JK", "TLKM.JK", "GOTO.JK", "AAPL", "BTC-USD"], 3)},
                              "aturan": {"kas": acak.choice([0, 10, 35]), "maks": acak.choice([20, 40, 100, 0]), "band": acak.choice([0, 2, 5])}}
+    if j == "rencana":
+        return m, "rencana", {"modal": abs(rp), "setoran": rp, "bulan": acak.choice([12, 12, 60, 0, 1.5]), "min": 50000, "cadangan": acak.choice([0, 10, 95]),
+                              "aset": {x: acak.choice([1, 2.5]) for x in acak.sample(["BBCA.JK", "AAPL", "BTC-USD"], 2)}}
     if j == "alarm":
         return m, "alarm", {"simbol": "AAPL", "arah": acak.choice(["atas", "bawah", "x"]), "harga": acak.choice([100, 500])}
     if j == "pantau":
@@ -101,5 +104,6 @@ for i, (h, j) in enumerate(zip(harap, json.loads(r.stdout))):
     assert bool(h[0]) == bool(j[0]), (i, semua[i], h[0], j[0])
     sama(h[1:], j[1:], "langkah%d %s" % (i, semua[i][:2]))
 assert len(harap[-1][4]) >= 2, harap[-1][4]
+assert any(h[1]["rencana"] for h in harap)
 assert 30 < tolak < 270 and usul > 30, (tolak, usul)
 print("300 langkah sama di app.py dan mesin.js (%d ditolak keduanya, %d dengan usulan)." % (tolak, usul))

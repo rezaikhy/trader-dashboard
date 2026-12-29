@@ -21,7 +21,7 @@ jobs:
       url: ${{ steps.terbit.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - run: python3 test_app.py && python3 uji_sama.py && node uji_tren.js
+      - run: python3 test_app.py && python3 uji_sama.py && node uji_tren.js && node uji_rencana.js
       - run: python3 bangun.py
       - uses: actions/upload-pages-artifact@v3
         with:

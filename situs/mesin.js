@@ -151,7 +151,7 @@ function buatMesin(sumber) {
       jual_total: h.jual.length, jual_untung: h.jual.filter(j => j.laba > 0).length,
       transaksi: b.transaksi.map(t => ({...t, laba: laba[t.id] ?? null})).sort((x, y) => x.tanggal < y.tanggal ? 1 : x.tanggal > y.tanggal ? -1 : y.id - x.id),
       pantau: b.pantau.map(s => ({...(q[s] ?? {nama: s, harga: null}), simbol: s})), alarm: b.alarm.map(x => ({...x, kini: q[x.simbol]?.harga, mata_uang: q[x.simbol]?.mata_uang})),
-      target: b.target, aturan: a, riwayat: Object.entries(b.riwayat).sort(), kurs, usulan: usulan(h.posisi, h.kas, harga_rp, b.target, a),
+      target: b.target, aturan: a, rencana: b.rencana ?? null, riwayat: Object.entries(b.riwayat).sort(), kurs, usulan: usulan(h.posisi, h.kas, harga_rp, b.target, a),
       usang: [...dipakai].filter(s => q[s]?.usang).sort()};
   }
 
@@ -222,6 +222,13 @@ function buatMesin(sumber) {
       const a = d.aturan || {}, aturan = {kas: cekAngka(a.kas, "Cadangan kas", true), maks: cekAngka(a.maks, "Batas per aset", true), band: cekAngka(a.band, "Toleransi", true)};
       if (Math.max(...Object.values(aturan)) > 100 || !aturan.maks) throw new Salah("Persentase harus 0 sampai 100, dan batas per aset lebih dari 0.");
       b.target = Object.fromEntries(Object.entries(d.target || {}).map(([s, w]) => [cekSimbol(s), cekAngka(w, "Bobot " + s)])); b.aturan = aturan;
+    } else if (aksi === "rencana") {
+      const aset = Object.entries(d.aset || {}), bulan = d.bulan, cadangan = cekAngka(d.cadangan, "Cadangan kas", true);
+      if (!Number.isInteger(bulan) || bulan < 1 || bulan > 60) throw new Salah("Lama rencana harus 1 sampai 60 bulan.");
+      if (cadangan > 90) throw new Salah("Cadangan kas paling besar 90%.");
+      if (aset.length > 20) throw new Salah("Paling banyak 20 aset dalam satu rencana.");
+      b.rencana = {modal: cekAngka(d.modal, "Modal awal", true), setoran: cekAngka(d.setoran, "Setoran", true), bulan, min: cekAngka(d.min, "Pembelian minimal"), cadangan,
+        aset: Object.fromEntries(aset.map(([s, w]) => [cekSimbol(s), cekAngka(w, "Bobot " + s)]))};
     } else if (aksi === "ulang" && mode === "simulasi") semua.simulasi = {...bukuSimulasi(), tren: b.tren || []}; // rapor uji ke depan tidak ikut terhapus
     else if (aksi === "tren-catat" && mode === "simulasi") catatTren(b, d.daftar);
     else throw new Salah("Aksi tidak dikenal.");
@@ -255,6 +262,10 @@ function buatMesin(sumber) {
     if (bagian === "keuangan") return keuangan();
     if (bagian === "tren") return sumber.baca().simulasi.tren || [];
     if (bagian === "rapor") return sumber.rapor();
+    if (bagian === "prioritas") {
+      const q = await sumber.harga(), kurs = q[KURS]?.harga;
+      return (await sumber.ringkas()).filter(x => q[x.simbol]).map(x => ({...x, nama: q[x.simbol].nama, harga: q[x.simbol].harga, mata_uang: q[x.simbol].mata_uang, harga_rp: q[x.simbol].harga * (q[x.simbol].mata_uang === "USD" ? kurs : 1)}));
+    }
     if (bagian === "riwayat") { const s = cekSimbol(p.simbol); kutip(await sumber.harga(), s); return sumber.riwayat(s); }
     if (bagian === "grafik") return grafik(cekSimbol(p.simbol), p.rentang);
     if (bagian === "rutin") return rutin(cekSimbol(p.simbol, p.pasar), +p.setoran, +p.tahun);

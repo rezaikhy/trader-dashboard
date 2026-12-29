@@ -493,7 +493,7 @@ def isi_dashboard(mode):
         "pantau": [dict(q.get(s) or {"nama": s, "harga": None}, simbol=s) for s in b["pantau"]],
         "alarm": [dict(a, kini=q.get(a["simbol"], {}).get("harga"), mata_uang=q.get(a["simbol"], {}).get("mata_uang"))
                   for a in b2["alarm"]],
-        "target": b["target"], "aturan": aturan, "riwayat": sorted(b2["riwayat"].items()), "kurs": kurs,
+        "target": b["target"], "aturan": aturan, "rencana": b.get("rencana"), "riwayat": sorted(b2["riwayat"].items()), "kurs": kurs,
         "harga_rp": harga_rp, "usulan": usulan(h["posisi"], h["kas"], harga_rp, b["target"], aturan),
         "usang": sorted(s for s, x in q.items() if x["usang"])}
 
@@ -592,6 +592,17 @@ def ubah(mode, aksi, d):
                 raise Salah("Persentase harus 0 sampai 100, dan batas per aset lebih dari 0.")
             b["target"] = {simbol(s): angka(w, "Bobot " + str(s)) for s, w in (d.get("target") or {}).items()}
             b["aturan"] = aturan
+        elif aksi == "rencana":
+            aset, bulan, cadangan = d.get("aset") or {}, d.get("bulan"), angka(d.get("cadangan"), "Cadangan kas", True)
+            if not isinstance(bulan, int) or isinstance(bulan, bool) or not 1 <= bulan <= 60:
+                raise Salah("Lama rencana harus 1 sampai 60 bulan.")
+            if cadangan > 90:
+                raise Salah("Cadangan kas paling besar 90%.")
+            if len(aset) > 20:
+                raise Salah("Paling banyak 20 aset dalam satu rencana.")
+            b["rencana"] = {"modal": angka(d.get("modal"), "Modal awal", True), "setoran": angka(d.get("setoran"), "Setoran", True),
+                            "bulan": bulan, "min": angka(d.get("min"), "Pembelian minimal"), "cadangan": cadangan,
+                            "aset": {simbol(s): angka(w, "Bobot " + str(s)) for s, w in aset.items()}}
         elif aksi == "ulang" and mode == "simulasi":
             b = dict(buku_simulasi(), tren=b.get("tren", []))  # rapor uji ke depan tidak ikut terhapus
         elif aksi == "tren-catat" and mode == "simulasi":
@@ -669,8 +680,8 @@ class Halaman(BaseHTTPRequestHandler):
             with open(os.path.join(SINI, "index.html"), "rb") as f:
                 return self.kirim(200, f.read(), "text/html; charset=utf-8")
 
-        if u.path == "/tren.js" and not self.tamu_asing():
-            with open(os.path.join(SINI, "situs", "tren.js"), "rb") as f:
+        if u.path in ("/tren.js", "/rencana.js") and not self.tamu_asing():
+            with open(os.path.join(SINI, "situs", u.path[1:]), "rb") as f:
                 return self.kirim(200, f.read(), "text/javascript; charset=utf-8")
 
         def kerja():
@@ -688,8 +699,8 @@ class Halaman(BaseHTTPRequestHandler):
             if u.path == "/api/tren":
                 with KUNCI:
                     return baca("simulasi").get("tren", [])
-            if u.path == "/api/rapor":
-                return None  # rapor gabungan 171 aset hanya dihitung untuk situs online
+            if u.path in ("/api/rapor", "/api/prioritas"):
+                return None  # hitungan atas semua aset di daftar hanya dihitung untuk situs online
             if u.path == "/api/rutin":
                 try:
                     return rutin(simbol(p.get("simbol"), p.get("pasar")), float(p["setoran"]), int(p["tahun"]))
