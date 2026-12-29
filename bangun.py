@@ -4,6 +4,7 @@ python bangun.py            lengkap
 python bangun.py --halaman  halaman saja, harga dibiarkan
 """
 import datetime as dt
+import hashlib
 import json
 import os
 import shutil
@@ -44,9 +45,15 @@ def halaman():
     h = ganti(h, '<script src="tren.js"></script>\n', "")
     awal, akhir = h.rindex("<script>"), h.rindex("</script>")
     tulis("app.js", h[awal + 8:akhir])
+    for f in ("tren.js", "mesin.js", "gembok.js"):
+        shutil.copyfile(os.path.join(SINI, "situs", f), os.path.join(HASIL, f))
+
+    def versi(f):  # isi berubah = alamat berubah, supaya cache browser tidak memadukan versi lama dan baru
+        with open(os.path.join(HASIL, f), "rb") as b:
+            return "%s?v=%s" % (f, hashlib.sha256(b.read()).hexdigest()[:10])
     daftar = "".join('<option value="%s">' % s.replace(".JK", "") for s in simbol())
     h = h[:awal] + '<datalist id="kode">%s</datalist>' % daftar + "".join(
-        '<script src="%s"></script>\n' % f for f in ("tren.js", "mesin.js", "gembok.js", "app.js")) + h[akhir + 9:]
+        '<script src="%s"></script>\n' % versi(f) for f in ("tren.js", "mesin.js", "gembok.js", "app.js")) + h[akhir + 9:]
     h = ganti(h, '<meta charset="utf-8">', '<meta charset="utf-8">\n<meta http-equiv="Content-Security-Policy" content="%s">\n'
               '<meta name="robots" content="noindex">\n<meta name="referrer" content="no-referrer">' % CSP)
     h = ganti(h, "</style>", "body.terkunci>header,body.terkunci>main,body.terkunci>footer{display:none}\n"
@@ -60,8 +67,6 @@ def halaman():
               "data browser juga menghapus catatan Anda. Harga online diperbarui berkala, bukan langsung. ")
     h = h.replace('autocomplete="off"', 'autocomplete="off" list="kode"')
     tulis("index.html", h)
-    for f in ("tren.js", "mesin.js", "gembok.js"):
-        shutil.copyfile(os.path.join(SINI, "situs", f), os.path.join(HASIL, f))
 
 
 def simbol():
